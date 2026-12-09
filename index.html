@@ -147,7 +147,8 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:20px 0 40px;font
   #printArea .lh{border-bottom:1.5pt solid #000;padding-bottom:6pt;margin-bottom:12pt}
   #printArea p{margin:0 0 9pt}
   #printArea .gap{height:36pt}
-  @page{margin:18mm 18mm}
+  @page{margin:0}
+  body.print-mode #printArea{padding:18mm}
 }
 </style>
 </head>
@@ -466,6 +467,7 @@ var DD_WORDS = {"allow": "a a's aa aaa aac aap aba aback abandon abandoned aband
     if (/^(?:A|B|P|W|Y)\d{1,2}$/.test(t)) return true;                           // CARC letter codes
     if (/^[A-Z]{1,3}\d{1,3}$/.test(t) && CODES[t] >= 2) return true;             // payer remark code used on a line AND in the legend (X12, DL5)
     if (/^[A-Z]{1,2}\d{1,2}$/.test(t)) return true;                                // short payer codes (D14, Z4): 2,600 shapes, not identifying
+    if (/^[A-Z]{3}\d$/.test(t)) return true;                                       // ALT1, DEN5: 4-character payer codes (r6 M3)
     if (/^#\d{1,2}$/.test(t) || /^\d{1,3}$/.test(t)) return true;
     if (/^\d{1,3}(?:st|nd|rd|th)$/i.test(t)) return true;
     return false;
@@ -889,7 +891,7 @@ var DD_WORDS = {"allow": "a a's aa aaa aac aap aba aback abandon abandoned aband
       problems.push('the number "' + core.replace(/^[#$-]+/, '').slice(0, 3) + '…"');
     }
     if (/[^\x00-\x7f]/.test(body)) problems.push('a letter outside A-Z');
-    (body.match(/[A-Za-z][A-Za-z'’]*/g) || []).forEach(function (w) {
+    (body.match(/(?<![A-Za-z0-9])[A-Za-z][A-Za-z'’]*(?![0-9A-Za-z])/g) || []).forEach(function (w) {   // letters glued to digits were judged as a code above
       if (w.length === 1 || wordOk(w) || /^(?!.*(.).*\1)[MODBLFI]{1,5}$/.test(w) || /^D$/i.test(w)) return;
       if (/^(?:CO|PR|OA|PI|CR|[A-Z]{1,2})$/.test(w)) return;
       problems.push('the word "' + w.slice(0, 2) + '…"');
@@ -1157,7 +1159,7 @@ function rescrub(){
 function renderBox(el, s){
   el.innerHTML = s.segs.map(function(g){
     if(g.tok) return '<span class="tok t-' + g.type + '" title="Stays on this computer">' + esc(g.tok.replace(/^\[|\]$/g, '')) + '</span>';
-    return g.plain.split(/([A-Za-z][A-Za-z'’]*|\d[\w\/.-]*)/).map(function(x, i){ return i % 2 ? '<span class="w">' + esc(x) + '</span>' : esc(x); }).join('');
+    return g.plain.split(/([A-Za-z0-9#][A-Za-z0-9'’\/.-]*[A-Za-z0-9]|[A-Za-z0-9])/).map(function(x, i){ return i % 2 ? '<span class="w">' + esc(x) + '</span>' : esc(x); }).join('');
   }).join('');
 }
 function syncSend(){ $('btnSend').disabled = !(CUR && $('looked').checked && !CUR.problems.length); }
@@ -1302,7 +1304,7 @@ function lineHtml(l, ci, li){
   if(l.narrative && JOB.narr && JOB.narr[k]) h += '<p class="small"><b>You edited this narrative, so newly ticked findings are not in it.</b> <button class="linkbtn small" type="button" data-renarr="' + k + '">Rebuild it (drops your typing)</button></p>';
   if(l.narrative) h += '<h4>Narrative for the claim (edit it; the dentist must agree with every clinical statement)</h4><div class="narr" contenteditable="true" spellcheck="false" data-narr="' + k + '">' + RH(narrWithFindings(l, k)) + '</div><div style="margin-top:6px"><button class="btn small alt" type="button" data-copyn="' + k + '">Copy narrative</button></div>';
   if((l.dentist_checks || []).length && p !== 'patient' && p !== 'call') h += '<h4>Dentist: tick what is true for this tooth</h4><ul class="att">' + l.dentist_checks.map(function(a, ai){ var kk = k + '.' + ai; return '<li><input type="checkbox" data-tick="' + kk + '"' + (JOB.ticks[kk] ? ' checked' : '') + ' id="tk' + kk.replace(/\./g, '_') + '"><label for="tk' + kk.replace(/\./g, '_') + '">' + RH(a) + '</label></li>'; }).join('') + '</ul>';
-  else if((l.dentist_checks || []).length) h += '<p class="small"><b>Only if one of these is true, appeal instead:</b> ' + l.dentist_checks.map(RH).join('; ') + '.</p>';
+  else if((l.dentist_checks || []).length) h += '<p class="small"><b>If one of these is true, an appeal may work:</b> read this EOB again with a chart note that says so, and the appeal letter comes with it. ' + l.dentist_checks.map(RH).join('; ') + '.</p>';
   return h + '</div>';
 }
 function findingsFor(c, ci){
@@ -1354,13 +1356,15 @@ function lettersHtml(c, ci){
   }
   if(rs.length){
     var att = enclosuresFor(c, ci, ['resubmit', 'corrected'], null);
-    var body = '<p>Please find enclosed ' + (rs.some(function(l){ return l.path === 'corrected'; }) ? 'a corrected claim and ' : '') + 'the records requested for the services below, which were denied' + (c.eob_date ? ' on the explanation of benefits dated ' + esc(R(c.eob_date)) : '') + '. Please reprocess them.</p>';
-    body += rs.map(function(l, i){ var li = (c.lines || []).indexOf(l); return '<p><b>' + RH(l.code) + (l.tooth ? ', tooth #' + RH(l.tooth) : '') + (l.surface ? ' ' + RH(l.surface) : '') + ', ' + RH(l.dos) + '.</b> ' + (l.remark ? 'Remark ' + RH(l.remark) + ': ' : '') + RH(l.reason) + (l.fix && l.path === 'corrected' ? ' <b>Corrected:</b> ' + RH(l.fix) : '') + (l.narrative ? '<br><i>Narrative:</i> ' + RH(narrWithFindings(l, ci + '.' + li)) : '') + '</p>'; }).join('');
+    var hasCorr = rs.some(function(l){ return l.path === 'corrected'; }), hasRec = rs.some(function(l){ return l.path === 'resubmit'; });
+    var body = '<p>Please find enclosed ' + (hasCorr && hasRec ? 'a corrected claim and the supporting records' : hasCorr ? 'a corrected claim' : 'the supporting records') +
+      ' for the services below, as processed' + (c.eob_date ? ' on the explanation of benefits dated ' + esc(R(c.eob_date)) : '') + '. Please reprocess them.</p>';
+    body += rs.map(function(l, i){ var li = (c.lines || []).indexOf(l); return '<p><b>' + RH(l.code) + (l.tooth ? ', tooth #' + RH(l.tooth) : '') + (l.surface ? ' ' + RH(l.surface) : '') + ', ' + RH(l.dos) + '.</b> ' + (l.remark ? 'Remark ' + RH(l.remark) + ': ' : '') + RH(l.reason) + (l.path === 'corrected' ? ' <b>A corrected claim is enclosed.</b>' : '') + (l.narrative ? '<br><i>Narrative:</i> ' + RH(narrWithFindings(l, ci + '.' + li)) : '') + '</p>'; }).join('');
     body += '<p>Thank you. Please contact our office with any questions.</p>';
     h += letterBlock('rs' + ci, 'Resubmission cover letter', lhHtml() + '<p>' + today + '</p><p>' + (payer || 'Claims Department') + '<br>Claims Department<br>' + (c.claims_to ? addrHtml(c.claims_to) : '<span class="fill ph" data-ph="Claims mailing address (on the EOB or the payer portal)">Claims mailing address (on the EOB or the payer portal)</span>') + '</p><p><b>Additional documentation for claim ' + esc(R(c.claim_no) || '____') + '</b></p>' + claimRef(c) +
       '<p>Dear Claims Department:</p>' + body + sigHtml() + encl(att));
   }
-  if(h) h = lhSettings() + h;
+  if(h) h = lhSettings() + '<p class="small"><b>Before mailing:</b> check the payer address and the deadline against the EOB itself.</p>' + h;
   return h;
 }
 /* enclosures: what the office ticked under "Attach" for these lines; nothing ticked yet -> the suggested list without "if available" */
@@ -1386,11 +1390,12 @@ function letterBlock(id, title, inner){
   return (edited ? '<p class="small" style="margin:14px 0 0"><b>You typed into this letter, so new ticks and letterhead changes are not in it.</b> <button class="linkbtn small" type="button" data-rebuild="' + id + '">Rebuild it (drops your typing)</button></p>' : '') + '<div class="letterbar"><h3>' + title + '</h3><button class="btn small" type="button" data-print="' + id + '">Print</button><button class="btn small alt" type="button" data-doc="' + id + '">Download Word</button><button class="btn small alt" type="button" data-copyl="' + id + '">Copy text</button></div>' +
     '<div class="letter" id="L_' + id + '" contenteditable="true" spellcheck="false" data-key="' + esc(key) + '">' + (JOB.edits[id] || inner) + '</div><p class="small muted">You can type straight into the letter. Highlighted bits need filling in.</p>';
 }
-function isBlank(e){ var t = (e.textContent || '').trim(); return !t || t === (e.getAttribute('data-ph') || '').trim() || /^_+$/.test(t); }
+function phRest(e){ var t = (e.textContent || '').trim(), h = (e.getAttribute('data-ph') || '').trim(); return h && t.indexOf(h) >= 0 ? t.replace(h, '').trim() : t; }
+function isBlank(e){ var t = phRest(e); return !t || /^_+$/.test(t); }
 /* a copy of the letter for print / Word / copy: unfilled hints become blank lines, highlights go */
 function forExport(L){
   var X = L.cloneNode(true);
-  Array.prototype.forEach.call(X.querySelectorAll('.ph'), function(e){ e.replaceWith(document.createTextNode(isBlank(e) ? '______________________' : e.textContent)); });
+  Array.prototype.forEach.call(X.querySelectorAll('.ph'), function(e){ e.replaceWith(document.createTextNode(isBlank(e) ? '______________________' : phRest(e))); });
   Array.prototype.forEach.call(X.querySelectorAll('.fill'), function(e){ e.replaceWith(document.createTextNode(e.textContent)); });
   Array.prototype.forEach.call(X.querySelectorAll('[contenteditable]'), function(e){ e.removeAttribute('contenteditable'); });
   return X;
@@ -1410,6 +1415,13 @@ $('resultSec').addEventListener('change', function(e){
   if(t.dataset.att){ var ak = t.dataset.att; JOB.att[ak] = t.checked; touch(); saveJobs(); var y3 = window.scrollY; keepLH(); LH_SHOWN = false; renderResult(JOB, true); window.scrollTo(0, y3); var b3 = document.querySelector('[data-att="' + ak + '"]'); if(b3) b3.focus(); }
   if(t.dataset.tick){ var tk = t.dataset.tick; JOB.ticks[tk] = t.checked; touch(); saveJobs(); keepLH(); trackOnce(JOB.sample ? 'finding-tick-sample' : 'finding-tick'); var y = window.scrollY; LH_SHOWN = false; renderResult(JOB, true); window.scrollTo(0, y); var b2 = document.querySelector('[data-tick="' + tk + '"]'); if(b2) b2.focus(); }
 });
+$('resultSec').addEventListener('focusin', selectHint);
+$('resultSec').addEventListener('mouseup', selectHint);
+function selectHint(e){
+  var ph = e.target && e.target.closest && e.target.closest('.letter .ph');
+  if(!ph || !isBlank(ph)) return;
+  try{ var r = document.createRange(); r.selectNodeContents(ph); var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r); }catch(err){}
+}
 $('resultSec').addEventListener('click', function(e){
   var t = e.target.closest('button'); if(!t || !JOB) return;
   if(t.dataset.act === 'again'){ $('resultSec').hidden = true; CUR = null; WAITING = ''; $('start').scrollIntoView({behavior:'smooth'}); return; }
@@ -1523,6 +1535,15 @@ $('buyMonth').addEventListener('click', function(e){ buy(e, CHECKOUT_MONTH, 'mon
 $('buyYear').addEventListener('click', function(e){ buy(e, CHECKOUT_YEAR, 'year'); });
 try{ var seenPro = false, proT = 0; new IntersectionObserver(function(es){ es.forEach(function(x){ clearTimeout(proT); if(x.isIntersecting && !seenPro && !isPro()) proT = setTimeout(function(){ seenPro = true; trackOnce('pro-view'); }, 2000); }); }, {threshold:0.5}).observe($('proSec')); }catch(e){}
 
+setInterval(function(){
+  JOBS.filter(function(j){ return !j.result && !j.failed && !j.sample && j.id !== WAITING && Date.now() - j.at < 3 * 864e5; }).slice(0, 5).forEach(function(j){
+    fetch(API + '/job?id=' + encodeURIComponent(j.id)).then(function(r){ return r.json(); }).then(function(x){
+      if(x.state === 'done'){ j.result = x.result; j.mt = Date.now(); if(!j.counted){ var sv = JOB; JOB = j; gotResultQuiet(j); JOB = sv; } saveJobs(); renderHist(); say('An earlier EOB (' + j.name + ') is ready: open it from the list below.'); }
+      else if(x.state === 'failed' || x.state === 'gone' || x.state === 'free_used'){ j.failed = x.state; saveJobs(); renderHist(); }
+    }).catch(function(){});
+  });
+}, 30000);
+function gotResultQuiet(job){ if(job.sample || job.counted) return; job.counted = 1; track('result'); if(job.result && job.result.is_eob !== false){ trackOnce('u-result'); trackSize(JOBS.filter(function(j){ return j.result && !j.sample && j.result.is_eob !== false; }).length); } }
 /* ---------- start ---------- */
 renderPro(); renderHist();
 (function(){
