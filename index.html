@@ -5,8 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Denial Desk: denied dental EOB to resubmission and appeal letter</title>
 <meta name="description" content="Drop a denied or underpaid dental EOB. Get, line by line: resubmit, correct, appeal or bill the patient; the exact x-rays to attach; the narrative to paste; and the letter your dentist signs. Patient names, dates and ID numbers are removed in your browser first.">
+<link rel="canonical" href="https://samsbench.com/denial-desk/">
 <meta property="og:title" content="Denial Desk: denied dental EOB to a signed appeal letter">
 <meta property="og:description" content="Line by line: resubmit, correct, appeal or bill the patient, with the attachments and the letter. Patient details never leave your computer.">
+<meta property="og:url" content="https://samsbench.com/denial-desk/">
 <meta property="og:image" content="https://samsbench.com/denial-desk/og.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='3' width='26' height='26' rx='5' fill='%23b42318'/%3E%3Cpath d='M9 17l5 5 9-12' stroke='%23fff' stroke-width='3.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://gc.zgo.at blob:; worker-src blob: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; connect-src https://desk-api.samsbench.com https://app-bizz-api.whop.site https://denialdesk.goatcounter.com https://cdn.jsdelivr.net https://tessdata.projectnaptha.com https://cdnjs.cloudflare.com data: blob:; img-src 'self' data: blob: https://denialdesk.goatcounter.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
@@ -261,21 +263,26 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:20px 0 40px;font
 </section>
 
 <section class="step" id="proSec">
+  <div id="wallBanner" role="alert" hidden style="background:var(--red-bg);border:2px solid var(--red);border-radius:10px;padding:14px 16px;margin-bottom:14px;font-weight:700;color:var(--red)"></div>
   <div class="pro panel">
     <div>
       <h2 style="font-family:Fraunces,Georgia,serif;margin:0 0 8px">Your first 3 EOBs are free</h2>
       <p style="margin:0 0 10px">After that, Pro reads every EOB your office gets: up to 150 a day, every payer, every patient on the EOB. $49 a month is less than one crown.</p>
-      <div class="price">
-        <a id="buyMonth" class="best" href="#">$49<span> a month</span><br><span class="small">cancel any time</span></a>
-        <a id="buyYear" href="#">$490<span> a year</span><br><span class="small">two months free</span></a>
+      <div id="proBuy">
+        <div class="price">
+          <a id="buyMonth" class="best" href="#">$49<span> a month</span><br><span class="small">cancel any time</span></a>
+          <a id="buyYear" href="#">$490<span> a year</span><br><span class="small">two months free</span></a>
+        </div>
+        <p class="small" style="margin-top:10px">Checkout and cancelling are on Whop, any time.</p>
       </div>
-      <p class="small" style="margin-top:10px">Checkout and cancelling are on Whop, any time.</p>
     </div>
     <div>
-      <h3 style="margin:0 0 6px">Already paid?</h3>
-      <label class="f" for="proKey">Email you paid with, or your gift code</label>
-      <input id="proKey" type="text" autocomplete="email">
-      <div style="margin-top:10px"><button class="btn" id="btnUnlock" type="button">Unlock Pro</button></div>
+      <div id="proUnlock">
+        <h3 style="margin:0 0 6px">Already paid?</h3>
+        <label class="f" for="proKey">Email you paid with, or your gift code</label>
+        <input id="proKey" type="text" autocomplete="email">
+        <div style="margin-top:10px"><button class="btn" id="btnUnlock" type="button">Unlock Pro</button></div>
+      </div>
       <p id="proMsg" class="small" aria-live="polite"></p>
       <p id="proOn" class="ok" hidden>Pro is on in this browser.</p>
     </div>
@@ -283,8 +290,9 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:20px 0 40px;font
 </section>
 
 <footer>
-  <div>Denial Desk is made by <a href="https://samsbench.com/">samsbench.com</a>, small tools for people who run small businesses. Questions or a wrong answer on your EOB: sam@samsbench.com</div>
+  <div>Denial Desk is made by <a href="https://samsbench.com/">samsbench.com</a>, small tools for people who run small businesses. Questions or a wrong answer on your EOB: <a href="mailto:sam@samsbench.com">sam@samsbench.com</a></div>
   <div style="margin-top:6px"><button class="linkbtn small" id="btnShare" type="button">Copy a link to send a colleague</button></div>
+  <p class="sb-contact" style="margin:10px 0 0;font-size:14px">Questions or refunds: <a href="mailto:sam@samsbench.com">sam@samsbench.com</a> · <a href="https://samsbench.com/privacy/">Privacy</a> · <a href="https://samsbench.com/terms/">Terms</a> · <a href="https://samsbench.com/refund/">Refunds (30 days)</a></p>
 </footer>
 </div>
 <div id="toast" role="status"></div>
@@ -1332,6 +1340,13 @@ function gotResult(job){
 }
 function wall(why){
   trackOnce('u-wall'); track('wall');
+  var wb = $('wallBanner');
+  if(wb){
+    wb.textContent = why === 'network'
+      ? 'This office network has used today\'s free EOBs — unlock Pro ($49/mo or $490/yr) to read this EOB and all future EOBs.'
+      : '3 free EOBs used — unlock Pro ($49/mo or $490/yr) to read this EOB and all future EOBs.';
+    wb.hidden = false;
+  }
   $('quotaMsg').innerHTML = '<span class="err">' + (why === 'network' ? 'This office network has used today\'s free EOBs.' : 'That was your 3 free EOBs in this browser.') + '</span> Pro reads every EOB: see below.';
   $('proSec').scrollIntoView({behavior:'smooth'});
   syncSend();
@@ -1612,7 +1627,36 @@ $('sampleB').addEventListener('click', function(){ showSample('delta'); });
 $('btnShare').addEventListener('click', function(){ var v = lsGet('dd.vias', []), own = Array.isArray(v) && v.length && OWN_RE.test(v[v.length - 1]) ? v[v.length - 1] : ''; var L = SITE + (own ? '?via=' + own + '-s' : ''); copyText(L).then(function(ok){ say(ok ? 'Link copied.' : 'The link is ' + L); }); trackOnce('share-copy'); });
 
 /* ---------- Pro ---------- */
-function renderPro(){ $('proOn').hidden = !isPro(); }
+function getAff(){
+  try{
+    var a = (new URLSearchParams(location.search).get('a') || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
+    if(a){ sessionStorage.setItem('dd.aff', a); lsSet('dd.affl', {a:a, t:Date.now()}); return a; }
+    var s = sessionStorage.getItem('dd.aff');
+    if(s) return s.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
+    var l = lsGet('dd.affl', null);
+    if(l && l.a && Date.now() - l.t < 60 * 864e5) return String(l.a).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
+  }catch(e){}
+  return '';
+}
+function buyUrl(base){
+  var a = getAff();
+  if(!a) return base;
+  try{ var u = new URL(base); u.searchParams.set('a', a); return u.toString(); }
+  catch(e){ return base + (base.indexOf('?') < 0 ? '?' : '&') + 'a=' + encodeURIComponent(a); }
+}
+function renderPro(){
+  var on = isPro();
+  $('buyMonth').href = buyUrl(CHECKOUT_MONTH);
+  $('buyYear').href = buyUrl(CHECKOUT_YEAR);
+  $('buyMonth').hidden = on;
+  $('buyYear').hidden = on;
+  $('proBuy').hidden = on;
+  $('proUnlock').hidden = on;
+  $('proKey').hidden = on;
+  if(on && $('wallBanner')) $('wallBanner').hidden = true;
+  $('proOn').hidden = !on;
+  if(on) $('proOn').textContent = 'Pro is on in this browser' + (PRO.email ? ' (' + PRO.email + ')' : '') + '. Thank you!';
+}
 var unlocking = false;
 function sha256hex(s){ return crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)).then(function(b){ return Array.prototype.map.call(new Uint8Array(b), function(x){ return ('0' + x.toString(16)).slice(-2); }).join(''); }); }
 $('btnUnlock').addEventListener('click', function(){
@@ -1653,9 +1697,9 @@ function buy(e, url, kind){
   setTimeout(function(){ location.href = url; }, gc ? names.length * 450 + 100 : 150);
   setTimeout(function(){ buying = false; }, 4000);
 }
-$('buyMonth').href = CHECKOUT_MONTH; $('buyYear').href = CHECKOUT_YEAR;
-$('buyMonth').addEventListener('click', function(e){ buy(e, CHECKOUT_MONTH, 'month'); });
-$('buyYear').addEventListener('click', function(e){ buy(e, CHECKOUT_YEAR, 'year'); });
+$('buyMonth').href = buyUrl(CHECKOUT_MONTH); $('buyYear').href = buyUrl(CHECKOUT_YEAR);
+$('buyMonth').addEventListener('click', function(e){ buy(e, buyUrl(CHECKOUT_MONTH), 'month'); });
+$('buyYear').addEventListener('click', function(e){ buy(e, buyUrl(CHECKOUT_YEAR), 'year'); });
 try{ var seenPro = false, proT = 0; new IntersectionObserver(function(es){ es.forEach(function(x){ clearTimeout(proT); if(x.isIntersecting && !seenPro && !isPro()) proT = setTimeout(function(){ seenPro = true; trackOnce('pro-view'); }, 2000); }); }, {threshold:0.5}).observe($('proSec')); }catch(e){}
 
 setInterval(function(){
