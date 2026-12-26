@@ -145,16 +145,38 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:20px 0 40px;font
   #sampleA,#sampleB{display:inline-block;padding:10px 0;min-height:44px}
   .owncta .btn{min-height:44px}
   .sum{grid-template-columns:1fr 1fr}
-  .letter{padding:24px 18px}
+  .letter{padding:24px 18px;overflow-wrap:break-word;max-width:100%}
+  .pstamp{white-space:normal;transform:none;max-width:100%;font-size:13.5px;line-height:1.25;text-align:left}
+  .lhead > div:last-child{text-align:left!important;max-width:100%}
   .grid2{grid-template-columns:1fr}
   .wrap{padding:0 16px}
   .top nav a{margin-left:10px}
 }
 #printArea{display:none}
 @media print{
-  body.print-mode{background:#fff}
+  body{background:#fff}
   body.print-mode > *:not(#printArea){display:none!important}
   body.print-mode #printArea{display:block;font:11.5pt/1.5 "Source Serif 4",Georgia,serif;color:#000}
+  body:not(.print-mode) header.top,
+  body:not(.print-mode) .hero,
+  body:not(.print-mode) #start,
+  body:not(.print-mode) #reviewSec,
+  body:not(.print-mode) #waitSec,
+  body:not(.print-mode) #histSec,
+  body:not(.print-mode) #how,
+  body:not(.print-mode) #proSec,
+  body:not(.print-mode) footer,
+  body:not(.print-mode) .owncta,
+  body:not(.print-mode) .letterbar button,
+  body:not(.print-mode) details.lhset,
+  body:not(.print-mode) [data-copyn],
+  body:not(.print-mode) [data-act="again"],
+  body:not(.print-mode) [data-act="csv"],
+  body:not(.print-mode) [data-renarr],
+  body:not(.print-mode) [data-rebuild],
+  body:not(.print-mode) #toast{display:none!important}
+  body:not(.print-mode) .letter{box-shadow:none;border-color:#bbb;max-width:none;padding:18pt}
+  body:not(.print-mode) .line{break-inside:avoid;page-break-inside:avoid}
   #printArea .lh{border-bottom:1.5pt solid #000;padding-bottom:6pt;margin-bottom:12pt}
   #printArea p{margin:0 0 9pt}
   #printArea .gap{height:36pt}
@@ -214,7 +236,7 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:20px 0 40px;font
     <div class="review">
       <div>
         <div class="sendbox" id="sendBox"></div>
-        <div style="display:flex;gap:8px;margin-top:8px;align-items:end"><div style="flex:1"><label class="f" for="extraWord">Remove a word or number we missed</label><input id="extraWord" type="text" autocomplete="off"></div><button class="btn small alt" id="btnExtra" type="button">Remove</button></div>
+        <div style="display:flex;gap:8px;margin-top:8px;align-items:end;flex-wrap:wrap"><div style="flex:1;min-width:180px"><label class="f" for="extraWord">Remove a word or number we missed</label><input id="extraWord" type="text" autocomplete="off"></div><button class="btn small alt" id="btnExtra" type="button">Remove</button><button class="btn small alt" id="btnUndoExtra" type="button" hidden>Undo last</button></div>
         <label class="f" for="note">Chart note for this visit (optional, makes an appeal much stronger)</label>
         <textarea id="note" rows="4" placeholder="Paste the clinical note from your practice software. It is cleaned the same way before it is sent."></textarea>
         <div class="sendbox" id="noteBox" hidden style="margin-top:8px;max-height:200px"></div>
@@ -268,19 +290,23 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:20px 0 40px;font
     <div>
       <h2 style="font-family:Fraunces,Georgia,serif;margin:0 0 8px">Your first 3 EOBs are free</h2>
       <p style="margin:0 0 10px">After that, Pro reads every EOB your office gets: up to 150 a day, every payer, every patient on the EOB. $49 a month is less than one crown.</p>
+      <ul class="small" style="margin:0 0 12px;padding-left:18px">
+        <li><b>Free (first 3 EOBs):</b> full line-by-line action plan, attachments checklist, narratives, appeal &amp; resubmission letters, Word/Print/CSV export — no sign-up.</li>
+        <li><b>Pro:</b> up to 150 EOBs/day for your office, every payer, multi-patient EOBs, saved practice letterhead &amp; 30-day browser history.</li>
+      </ul>
       <div id="proBuy">
         <div class="price">
-          <a id="buyMonth" class="best" href="#">$49<span> a month</span><br><span class="small">cancel any time</span></a>
-          <a id="buyYear" href="#">$490<span> a year</span><br><span class="small">two months free</span></a>
+          <a id="buyMonth" class="best" href="#" target="_blank" rel="noopener noreferrer"><b>$49</b><span>a month</span><br><span class="small">cancel any time</span></a>
+          <a id="buyYear" href="#" target="_blank" rel="noopener noreferrer"><b>$490</b><span>a year</span><br><span class="small">save $98 · two months free</span></a>
         </div>
-        <p class="small" style="margin-top:10px">Checkout and cancelling are on Whop, any time.</p>
+        <p class="small" style="margin-top:10px">Checkout and cancelling are on Whop, any time. 30-day refund guarantee — email <a href="mailto:sam@samsbench.com">sam@samsbench.com</a>.</p>
       </div>
     </div>
     <div>
       <div id="proUnlock">
         <h3 style="margin:0 0 6px">Already paid?</h3>
         <label class="f" for="proKey">Email you paid with, or your gift code</label>
-        <input id="proKey" type="text" autocomplete="email">
+        <input id="proKey" type="text" autocomplete="email" placeholder="you@practice.com or gift code">
         <div style="margin-top:10px"><button class="btn" id="btnUnlock" type="button">Unlock Pro</button></div>
       </div>
       <p id="proMsg" class="small" aria-live="polite"></p>
@@ -292,7 +318,7 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:20px 0 40px;font
 <footer>
   <div>Denial Desk is made by <a href="https://samsbench.com/">samsbench.com</a>, small tools for people who run small businesses. Questions or a wrong answer on your EOB: <a href="mailto:sam@samsbench.com">sam@samsbench.com</a></div>
   <div style="margin-top:6px"><button class="linkbtn small" id="btnShare" type="button">Copy a link to send a colleague</button></div>
-  <p class="sb-contact" style="margin:10px 0 0;font-size:14px">Questions or refunds: <a href="mailto:sam@samsbench.com">sam@samsbench.com</a> · <a href="https://samsbench.com/privacy/">Privacy</a> · <a href="https://samsbench.com/terms/">Terms</a> · <a href="https://samsbench.com/refund/">Refunds (30 days)</a></p>
+  <p class="sb-contact" style="margin:10px 0 0;font-size:14px">Questions or refunds: <a href="mailto:sam@samsbench.com">sam@samsbench.com</a> · <a href="https://samsbench.com/privacy/">Privacy</a> · <a href="https://samsbench.com/terms/">Terms</a> · <a href="https://samsbench.com/refund/">Refunds (30 days)</a> · <a href="https://samsbench.com/">All tools at samsbench.com</a></p>
 </footer>
 </div>
 <div id="toast" role="status"></div>
@@ -1256,6 +1282,7 @@ function rescrub(){
   CUR.problems = probs;
   $('checkMsg').innerHTML = (PDF_NOTE ? esc(PDF_NOTE) + ' ' : '') + (probs.length ? 'Not sending yet: the check still sees ' + esc(probs.slice(0, 3).join(', ')) + '. Click it in the text to remove it.' : '') +
     (CUR.lowOcr && !CUR.ocrOk ? ' <button class="linkbtn" type="button" id="ocrOk">The text reads right, send anyway</button> · <button class="linkbtn" type="button" id="ocrEdit">Fix the text by hand</button>' : '');
+  if($('btnUndoExtra')){ $('btnUndoExtra').hidden = !(CUR.extra && CUR.extra.length); if(CUR.extra && CUR.extra.length) $('btnUndoExtra').textContent = 'Undo "' + CUR.extra[CUR.extra.length - 1].slice(0, 18) + '"'; }
   syncSend();
 }
 function renderBox(el, s){
@@ -1264,7 +1291,7 @@ function renderBox(el, s){
     return g.plain.split(/([A-Za-z0-9#][A-Za-z0-9'’\/.-]*[A-Za-z0-9]|[A-Za-z0-9])/).map(function(x, i){ return i % 2 ? '<span class="w' + (ddNameLike(x) ? ' maybe' : '') + '"' + (ddNameLike(x) ? ' title="Could be a name: click to remove if it is"' : '') + '>' + esc(x) + '</span>' : esc(x); }).join('');
   }).join('');
 }
-function syncSend(){ $('btnSend').disabled = !(CUR && $('looked').checked && !CUR.problems.length); }
+function syncSend(){ $('btnSend').disabled = !(CUR && !CUR.sample && $('looked').checked && !CUR.problems.length); }
 function wordClick(e){
   var t = e.target; if(!t.classList || !t.classList.contains('w')) return;
   var w = t.textContent; if(!w || w.length > 40) return;
@@ -1273,6 +1300,7 @@ function wordClick(e){
 $('sendBox').addEventListener('click', wordClick);
 function extraWord(){ var w = $('extraWord').value.trim(); if(!w || !CUR) return; if(w.length > 40){ say('Type one word or number at a time.'); return; } CUR.extra.push(w); trackOnce('extra-redact'); $('extraWord').value = ''; rescrub(); say('Removed "' + w + '" everywhere in this EOB.'); }
 $('btnExtra').addEventListener('click', extraWord);
+$('btnUndoExtra').addEventListener('click', function(){ if(!CUR || !CUR.extra || !CUR.extra.length) return; var w = CUR.extra.pop(); rescrub(); say('Restored "' + w + '".'); });
 $('extraWord').addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); extraWord(); } }); $('noteBox').addEventListener('click', wordClick);
 var noteT = 0;
 $('note').addEventListener('input', function(){ clearTimeout(noteT); noteT = setTimeout(function(){ if(CUR){ rescrub(); if(!CUR.sample) trackOnce('note-added'); } }, 500); });
@@ -1380,8 +1408,8 @@ function renderResult(job, stay){
   var lines = []; (res.claims || []).forEach(function(c){ (c.lines || []).forEach(function(l){ lines.push(l); }); });
   var stake = 0, n = {}; lines.forEach(function(l){ if(l.path !== 'patient' && l.path !== 'writeoff') stake += +l.at_stake || 0; n[l.path] = (n[l.path] || 0) + 1; });
   var h = '';
-  var own = job.sample ? '<div class="panel owncta" style="margin:12px 0"><b>That was a made-up EOB. Try one of yours: your first 3 are free, no sign-up.</b><div class="btnrow" style="justify-content:flex-start;margin-top:10px"><button class="btn red small" type="button" data-act="ownfile">Choose EOB file</button><button class="btn alt small" type="button" data-act="ownpaste">Paste EOB text</button></div></div>' : '';
-  h += '<div class="letterbar"><h3>' + esc(R(res.payer || 'Your EOB')) + '</h3>' + (job.sample ? '<span class="pstamp ps-call">Sample, made-up patient</span>' : '') + '<span class="small muted">' + esc(job.name || '') + '</span></div>';
+  var own = job.sample ? '<div class="panel owncta" style="margin:12px 0"><b>That was a made-up EOB. Try one of yours: your first 3 are free, no sign-up.</b><div class="btnrow" style="justify-content:flex-start;margin-top:10px"><button class="btn red small" type="button" data-act="ownfile">Choose EOB file</button><button class="btn alt small" type="button" data-act="ownpaste">Paste EOB text</button><button class="btn alt small" type="button" data-act="again">Clear sample</button></div></div>' : '';
+  h += '<div class="letterbar"><h3>' + esc(R(res.payer || 'Your EOB')) + '</h3>' + (job.sample ? '<span class="pstamp ps-call">Sample, made-up patient</span>' : '') + '<span class="small muted">' + esc(job.name || '') + '</span>' + (lines.length ? '<button class="btn small alt" type="button" data-act="csv" style="margin-left:auto">Export tracker (CSV)</button>' : '') + '</div>';
   h += own;
   h += '<div class="sum"><div><b>' + money0(stake) + '</b><span>billed on lines worth pursuing with the payer</span></div>' +
     '<div><b>' + ((n.resubmit || 0) + (n.corrected || 0)) + '</b><span>to resubmit or correct</span></div>' +
@@ -1421,7 +1449,7 @@ function lineHtml(l, ci, li){
   if(l.fix) h += '<h4>' + (p === 'call' ? 'Ask them' : 'Change on the claim') + '</h4><p>' + RH(l.fix) + '</p>';
   if((l.attach || []).length) h += '<h4>Attach</h4><ul class="att">' + l.attach.map(function(a, ai){ var kk = k + '.' + ai; return '<li><input type="checkbox" data-att="' + kk + '"' + (JOB.att[kk] ? ' checked' : '') + ' id="at' + kk.replace(/\./g, '_') + '"><label for="at' + kk.replace(/\./g, '_') + '">' + RH(a) + '</label></li>'; }).join('') + '</ul>';
   if(l.narrative && JOB.narr && JOB.narr[k]) h += '<p class="small"><b>You edited this narrative, so newly ticked findings are not in it.</b> <button class="linkbtn small" type="button" data-renarr="' + k + '">Rebuild it (drops your typing)</button></p>';
-  if(l.narrative) h += '<h4>Narrative for the claim (edit it; the dentist must agree with every clinical statement)</h4><div class="narr" contenteditable="true" spellcheck="false" data-narr="' + k + '">' + RH(narrWithFindings(l, k)) + '</div><div style="margin-top:6px"><button class="btn small alt" type="button" data-copyn="' + k + '">Copy narrative</button> <span class="small muted">' + R(narrWithFindings(l, k)).length + ' characters (many claim forms allow about 80 per line, 400 in total)</span></div>';
+  if(l.narrative){ var ntxt = R(narrWithFindings(l, k)); h += '<h4>Narrative for the claim (edit it; the dentist must agree with every clinical statement)</h4><div class="narr" contenteditable="true" spellcheck="false" data-narr="' + k + '">' + RH(narrWithFindings(l, k)) + '</div><div style="margin-top:6px"><button class="btn small alt" type="button" data-copyn="' + k + '">Copy narrative</button> <span class="small ' + (ntxt.length > 400 ? 'err' : 'muted') + '" data-narr-len="' + k + '">' + narrLenText(ntxt.length) + '</span></div>'; }
   if((l.dentist_checks || []).length && p !== 'patient' && p !== 'writeoff' && p !== 'call') h += '<h4>Dentist: tick what is true for this tooth</h4><ul class="att">' + l.dentist_checks.map(function(a, ai){ var kk = k + '.' + ai; return '<li><input type="checkbox" data-tick="' + kk + '"' + (JOB.ticks[kk] ? ' checked' : '') + ' id="tk' + kk.replace(/\./g, '_') + '"><label for="tk' + kk.replace(/\./g, '_') + '">' + RH(a) + '</label></li>'; }).join('') + '</ul>';
   else if((l.dentist_checks || []).length) h += '<p class="small"><b>If one of these is true, an appeal may work:</b> read this EOB again with a chart note that says so, and the appeal letter comes with it. ' + l.dentist_checks.map(RH).join('; ') + '.</p>';
   return h + '</div>';
@@ -1436,13 +1464,47 @@ function narrWithFindings(l, k){
   var f = (l.dentist_checks || []).filter(function(a, ai){ return JOB.ticks[k + '.' + ai]; }).map(R);
   return l.narrative + (f.length ? ' Clinical findings: ' + f.join('; ') + '.' : '');
 }
+function narrLenText(len){
+  return len + ' characters (many claim forms allow about 80 per line, 400 in total' + (len > 400 ? ' — over 400' : '') + ')';
+}
+function csvCell(v){
+  var s = String(v == null ? '' : v).replace(/\r\n?/g, '\n');
+  if(/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+  return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+function exportCsv(job){
+  var res = job.result || {}, payer = R(res.payer || '');
+  var rows = [['Payer','EOB Date','Patient','Member ID','Claim #','DOS','CDT Code','Tooth','Surface','Description','Billed','Paid','At Stake','Recommended Action','Remark Code','Appeal Deadline','Payer Reason','Attachments Checked','Dentist Findings Checked','Narrative']];
+  (res.claims || []).forEach(function(c, ci){
+    var a = c.appeal || {}, d = parseDate(R(a.deadline_from || c.eob_date || ''));
+    var dueStr = (c.lines || []).some(function(l){ return l.path === 'appeal'; }) && d && a.deadline_days ? fmtDate(new Date(d.getFullYear(), d.getMonth(), d.getDate() + a.deadline_days)) : '';
+    (c.lines || []).forEach(function(l, li){
+      var k = ci + '.' + li;
+      var att = (l.attach || []).filter(function(x, ai){ return job.att && job.att[k + '.' + ai]; }).map(function(x){ return enclLabel(R(x)); }).join('; ');
+      var fnd = (l.dentist_checks || []).filter(function(x, ai){ return job.ticks && job.ticks[k + '.' + ai]; }).map(R).join('; ');
+      var narr = l.narrative ? R(narrWithFindings(l, k)) : '';
+      rows.push([
+        payer, R(c.eob_date || ''), R(c.patient || ''), R(c.member_id || ''), R(c.claim_no || ''), R(l.dos || ''),
+        R(l.code || ''), R(l.tooth || ''), R(l.surface || ''), R(l.desc || ''),
+        (+l.billed || 0).toFixed(2), (+l.paid || 0).toFixed(2),
+        (l.path !== 'patient' && l.path !== 'writeoff' ? (+l.at_stake || 0) : 0).toFixed(2),
+        PATH_LABEL[l.path] || l.path || '', R(l.remark || ''), dueStr, R(l.reason || ''), att, fnd, narr
+      ]);
+    });
+  });
+  var csv = '\ufeff' + rows.map(function(r){ return r.map(csvCell).join(','); }).join('\r\n') + '\r\n';
+  var name = 'denial-tracker-' + (String(payer || 'eob').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 24) || 'eob') + '-' + isoToday() + '.csv';
+  var el = document.createElement('a'); el.href = URL.createObjectURL(new Blob([csv], {type:'text/csv;charset=utf-8'})); el.download = name;
+  document.body.appendChild(el); el.click(); setTimeout(function(){ URL.revokeObjectURL(el.href); el.remove(); }, 500);
+  exported('csv-export'); say('Denial tracker CSV downloaded.');
+}
 /* ---------- letters ---------- */
 var LH_DRAWN = '';
 function lhHtml(){
   LH_DRAWN = JSON.stringify(LH);
   var a = [LH.practice, LH.addr1, LH.addr2].filter(Boolean).map(esc), b = [];
   if(LH.phone) b.push('Phone ' + esc(LH.phone)); if(LH.npi) b.push('NPI ' + esc(LH.npi)); if(LH.tin) b.push('TIN ' + esc(LH.tin));
-  if(!a.length) return '<div class="lh"><b><span class="fill ph" data-ph="Your practice name">Your practice name</span></b><br><span class="fill ph" data-ph="Address · phone · NPI · TIN (fill in once below)">Address · phone · NPI · TIN (fill in once below)</span></div>';
+  if(!a.length) return '<div class="lh"><b><span class="fill ph" data-ph="Your practice name">Your practice name</span></b><br>' + (b.length ? b.join(' · ') : '<span class="fill ph" data-ph="Address · phone · NPI · TIN (fill in once below)">Address · phone · NPI · TIN (fill in once below)</span>') + '</div>';
   return '<div class="lh"><b>' + a[0] + '</b>' + (a.length > 1 ? '<br>' + a.slice(1).join(', ') : '') + (b.length ? '<br>' + b.join(' · ') : '') + '</div>';
 }
 function sigHtml(){
@@ -1450,7 +1512,7 @@ function sigHtml(){
 }
 function addrHtml(t){
   t = String(t || '').replace(/\]\s*,?\s*\[/g, ']\n[');   // two address tokens = two lines (box, then city/state/ZIP)
-  t = R(t); if(!t.trim()) return '<span class="fill ph" data-ph="Payer appeals address (see the EOB)">Payer appeals address (see the EOB)</span>';
+  t = R(t).replace(/,\s*\n/g, '\n'); if(!t.trim()) return '<span class="fill ph" data-ph="Payer appeals address (see the EOB)">Payer appeals address (see the EOB)</span>';
   return esc(t).replace(/,\s*(?=(?:P\.?\s*O\.?\s*Box|PO BOX|\d))/gi, '<br>').replace(/\n/g, '<br>');
 }
 function claimRef(c){
@@ -1532,7 +1594,7 @@ window.addEventListener('afterprint', function(){ document.body.classList.remove
 function keepLH(){ document.querySelectorAll('[data-lh]').forEach(function(i){ LH[i.dataset.lh] = i.value.trim().slice(0, 120); }); }
 function exported(kind){ if(JOB && !JOB.sample){ trackOnce('u-export'); track(kind); } else track(kind + '-sample'); }
 $('resultSec').addEventListener('input', function(e){
-  var N = e.target.closest && e.target.closest('.narr'); if(N && JOB){ JOB.narr = JOB.narr || {}; JOB.narr[N.dataset.narr] = N.innerText; touch(); saveJobs(); return; }
+  var N = e.target.closest && e.target.closest('.narr'); if(N && JOB){ JOB.narr = JOB.narr || {}; JOB.narr[N.dataset.narr] = N.innerText; var cl = document.querySelector('[data-narr-len="' + N.dataset.narr + '"]'); if(cl){ var nlen = N.innerText.length; cl.textContent = narrLenText(nlen); cl.className = 'small ' + (nlen > 400 ? 'err' : 'muted'); } touch(); saveJobs(); return; }
   var L = e.target.closest && e.target.closest('.letter'); if(L && JOB){
     // typing over a yellow hint: it is no longer a hint (r5 M1)
     try{ var sel = window.getSelection(), an = sel && sel.anchorNode, ph = an && (an.nodeType === 1 ? an : an.parentNode).closest('.ph'); if(ph && !isBlank(ph)){ ph.classList.remove('ph', 'fill'); ph.removeAttribute('data-ph'); } }catch(err){}
@@ -1562,9 +1624,10 @@ $('resultSec').addEventListener('click', function(e){
   if(t.dataset.act === 'again'){ $('resultSec').hidden = true; $('reviewSec').hidden = true; $('looked').checked = false; $('quotaMsg').textContent = ''; CUR = null; WAITING = ''; $('start').scrollIntoView({behavior:'smooth'}); return; }
   if(t.dataset.act === 'ownfile'){ trackOnce('sample-cta'); $('file').click(); return; }
   if(t.dataset.act === 'ownpaste'){ trackOnce('sample-cta'); $('resultSec').hidden = true; $('reviewSec').hidden = true; $('looked').checked = false; $('quotaMsg').textContent = ''; CUR = null; WAITING = ''; $('pasteBox').hidden = false; $('start').scrollIntoView({behavior:'smooth', block:'start'}); $('pasteText').focus({preventScroll:true}); return; }
-  if(t.dataset.act === 'lhsave'){ document.querySelectorAll('[data-lh]').forEach(function(i){ LH[i.dataset.lh] = i.value.trim().slice(0, 120); }); lsSet('dd.lh', LH); track('letterhead-saved'); saveJobs(); var y = window.scrollY; LH_SHOWN = false; renderResult(JOB); window.scrollTo(0, y); say('Letterhead saved in this browser.'); return; }
+  if(t.dataset.act === 'csv'){ exportCsv(JOB); return; }
+  if(t.dataset.act === 'lhsave'){ document.querySelectorAll('[data-lh]').forEach(function(i){ LH[i.dataset.lh] = i.value.trim().slice(0, 120); }); lsSet('dd.lh', LH); track('letterhead-saved'); saveJobs(); var y = window.scrollY; LH_SHOWN = false; renderResult(JOB, true); window.scrollTo(0, y); say('Letterhead saved in this browser.'); return; }
   if(t.dataset.renarr){ delete JOB.narr[t.dataset.renarr]; touch(); saveJobs(); var y4 = window.scrollY; LH_SHOWN = false; renderResult(JOB, true); window.scrollTo(0, y4); return; }
-  if(t.dataset.rebuild){ delete JOB.edits[t.dataset.rebuild]; saveJobs(); var y2 = window.scrollY; LH_SHOWN = false; renderResult(JOB); window.scrollTo(0, y2); return; }
+  if(t.dataset.rebuild){ delete JOB.edits[t.dataset.rebuild]; saveJobs(); var y2 = window.scrollY; LH_SHOWN = false; renderResult(JOB, true); window.scrollTo(0, y2); return; }
   if(t.dataset.copyn){ var n = document.querySelector('[data-narr="' + t.dataset.copyn + '"]'); if(/_{4,}/.test(n.innerText)){ say('The narrative still has a blank (____). Type over it first.'); return; }
     var kk0 = t.dataset.copyn, anyTick = Object.keys(JOB.ticks).some(function(x){ return x.indexOf(kk0 + '.') === 0 && JOB.ticks[x]; });
     if(!anyTick && !JOB.sample && !window.confirm('No finding is ticked for this tooth. Read the narrative: the dentist must agree with every clinical statement in it. Copy anyway?')) return; copyText(n.innerText).then(function(ok){ say(ok ? 'Narrative copied. Paste it into the claim\'s narrative box.' : 'Couldn\'t copy here; select the text instead.'); }); exported('narrative-copy'); return; }
@@ -1600,7 +1663,7 @@ function renderHist(){
 $('histList').addEventListener('click', function(e){
   var t = e.target.closest('button'); if(!t) return;
   var j = JOBS.filter(function(x){ return x.id === (t.dataset.open || t.dataset.del); })[0]; if(!j) return;
-  if(t.dataset.del){ DELETED[j.id] = Date.now(); lsSet('dd.deleted', DELETED); JOBS = JOBS.filter(function(x){ return x !== j; }); saveJobs(); renderHist(); return; }
+  if(t.dataset.del){ DELETED[j.id] = Date.now(); lsSet('dd.deleted', DELETED); JOBS = JOBS.filter(function(x){ return x !== j; }); if(JOB && JOB.id === j.id){ JOB = null; $('resultSec').hidden = true; } saveJobs(); renderHist(); say('Deleted from this browser.'); return; }
   track('history-open'); LH_SHOWN = false;
   if(j.result) renderResult(j); else if(!j.failed) waitFor(j); else say('This one was not read. Send the EOB again.');
 });
@@ -1680,6 +1743,7 @@ $('btnUnlock').addEventListener('click', function(){
     else { track('pro-notfound'); msg.innerHTML = '<span class="err">No subscription found for that email. Use the email you typed at checkout; just paid? Wait a minute and try again.</span>'; }
   }).catch(function(){ unlocking = false; msg.innerHTML = '<span class="err">Couldn\'t reach the checker. Try again in a few minutes.</span>'; });
 });
+$('proKey').addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); $('btnUnlock').click(); } });
 (function recheck(){
   if(!PRO.email || (PRO.t && Date.now() - PRO.t < 7 * 864e5)) return;
   fetch(VERIFY_URL, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({app:APP_KEY, email:PRO.email})}).then(function(r){ return r.ok ? r.json() : null; }).then(function(j){
@@ -1689,13 +1753,13 @@ $('btnUnlock').addEventListener('click', function(){
 var buying = false;
 window.addEventListener('pageshow', function(){ buying = false; });
 function buy(e, url, kind){
-  e.preventDefault(); if(buying) return; buying = true;
+  if(buying){ e.preventDefault(); return; } buying = true;
+  if(e.currentTarget) e.currentTarget.href = url;
   var names = SELFTEST ? ['buy-click.' + SRC, 'buy-' + kind + '.' + SRC] : ['buy-click', 'buy-' + kind].concat(FROM_MAIL ? ['buy-click.' + SRC] : []);
   var gc = window.goatcounter && window.goatcounter.count && !SKIP;
   if(gc) names.forEach(function(n, i){ setTimeout(function(){ try{ window.goatcounter.count({path:n, title:n, event:true}); }catch(err){} }, i * 450); });
   try{ localStorage.setItem('dd.buysrc', SRC); }catch(err){}
-  setTimeout(function(){ location.href = url; }, gc ? names.length * 450 + 100 : 150);
-  setTimeout(function(){ buying = false; }, 4000);
+  setTimeout(function(){ buying = false; }, 1500);
 }
 $('buyMonth').href = buyUrl(CHECKOUT_MONTH); $('buyYear').href = buyUrl(CHECKOUT_YEAR);
 $('buyMonth').addEventListener('click', function(e){ buy(e, buyUrl(CHECKOUT_MONTH), 'month'); });
