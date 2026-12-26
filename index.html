@@ -17,7 +17,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Public+Sans:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
 <style>
 :root{
-  --paper:#f6f1e7; --card:#fffdf8; --ink:#16202e; --ink2:#2b3646; --line:#d9cfbd; --rule:#e9e1d1;
+  --paper:#f6f1e7; --card:#fffdf8; --ink:#16202e; --ink2:#2b3646; --line:#d9cfbd; --input-border:#786e5d; --rule:#e9e1d1;
   --red:#b42318; --red-bg:#fdecea; --teal:#0f6b5f; --teal-bg:#e3f3ef; --amber:#8a4b06; --amber-bg:#fdf0db;
   --slate:#3e4a5c; --slate-bg:#eceff3; --indigo:#3b3a9c; --indigo-bg:#ebeafb; --chip:#16202e; --chipfg:#fffdf8;
   --hi:#ffe58a; --focus:#1d4ed8;
@@ -25,15 +25,21 @@
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 "Public Sans",system-ui,-apple-system,Segoe UI,Arial,sans-serif}
-a{color:var(--ink)}
+a{color:var(--ink);text-underline-offset:3px;text-decoration-thickness:1.5px}
 button,input,textarea,select{font:inherit;color:inherit}
+input,textarea{accent-color:var(--ink)}
+::placeholder{color:#525d6d;opacity:1}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+main:focus{outline:none}
+.skip-link{position:absolute;left:-9999px;top:8px;z-index:100;background:var(--ink);color:#fffdf8;padding:10px 16px;border-radius:8px;font-weight:700;text-decoration:none}
+.skip-link:focus-visible{left:12px}
 .wrap{max-width:1080px;margin:0 auto;padding:0 20px}
-header.top{display:flex;align-items:center;justify-content:space-between;padding:18px 0 6px;gap:12px}
-.brand{display:flex;align-items:center;gap:10px;font-family:Fraunces,Georgia,serif;font-weight:800;font-size:22px;letter-spacing:-.01em;text-decoration:none}
+header.top{display:flex;align-items:center;justify-content:space-between;padding:12px 0 6px;gap:12px}
+.brand{display:inline-flex;align-items:center;gap:10px;min-height:44px;font-family:Fraunces,Georgia,serif;font-weight:800;font-size:22px;letter-spacing:-.01em;text-decoration:none}
 .brand i{width:30px;height:30px;border-radius:7px;background:var(--red);display:inline-grid;place-items:center;color:#fff;font-style:normal;font-size:17px}
-.top nav a{font-weight:600;font-size:15px;margin-left:16px}
+.top nav{display:flex;align-items:center;gap:16px}
+.top nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;font-weight:600;font-size:15px}
 .hero{display:grid;grid-template-columns:1.15fr .85fr;gap:36px;align-items:center;padding:26px 0 10px}
 h1{font-family:Fraunces,Georgia,serif;font-weight:800;font-size:clamp(32px,5vw,52px);line-height:1.04;letter-spacing:-.02em;margin:0 0 16px}
 h1 em{font-style:normal;color:var(--red)}
@@ -50,27 +56,31 @@ h1 em{font-style:normal;color:var(--red)}
 .eobart .note{margin:12px 0 22px;font:600 13px/1.4 "Public Sans",sans-serif;color:var(--ink)}
 section.step{margin:28px 0}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:20px}
-.drop{border:2.5px dashed #b9ab92;border-radius:12px;padding:26px 20px;text-align:center;background:var(--card);transition:background .15s,border-color .15s}
+.drop{border:2.5px dashed #857863;border-radius:12px;padding:26px 20px;text-align:center;background:var(--card);transition:background .15s,border-color .15s}
 .drop.over{background:#fff7dc;border-color:var(--red)}
 .drop h2{font-family:Fraunces,Georgia,serif;font-size:26px;margin:0 0 6px}
 .drop p{margin:6px 0}
-.btn{display:inline-flex;align-items:center;gap:8px;border:2px solid var(--ink);background:var(--ink);color:#fffdf8;border-radius:8px;padding:10px 18px;font-weight:700;text-decoration:none;line-height:1.2}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border:2px solid var(--ink);background:var(--ink);color:#fffdf8;border-radius:8px;padding:10px 18px;font-weight:700;text-decoration:none;line-height:1.2;transition:background .15s,border-color .15s,box-shadow .15s,transform .12s}
+.btn:not([disabled]):hover{box-shadow:0 6px 16px -10px rgba(22,32,46,.55);transform:translateY(-1px)}
 .btn.alt{background:transparent;color:var(--ink)}
+.btn.alt:not([disabled]):hover{background:rgba(22,32,46,.06)}
 .btn.red{background:var(--red);border-color:var(--red)}
-.btn.small{padding:6px 12px;font-size:14px;border-width:1.5px}
-.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn.red:not([disabled]):hover{background:#991d14;border-color:#991d14}
+.btn.small{min-height:36px;padding:6px 12px;font-size:14px;border-width:1.5px}
+.btn[disabled]{opacity:.62;filter:saturate(.5);cursor:not-allowed;transform:none;box-shadow:none}
 .btnrow{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:14px}
-.linkbtn{background:none;border:0;padding:0;text-decoration:underline;font-weight:600}
-textarea{width:100%;border:1.5px solid var(--line);border-radius:8px;padding:10px;background:#fff;resize:vertical}
-input[type=text],input[type=email]{width:100%;border:1.5px solid var(--line);border-radius:8px;padding:9px 10px;background:#fff}
-label.f{display:block;font-weight:600;font-size:14px;margin:8px 0 3px}
+.linkbtn{background:none;border:0;padding:0;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1.5px;font-weight:600}
+textarea{width:100%;border:1.5px solid var(--input-border);border-radius:8px;padding:10px;background:#fff;resize:vertical}
+input[type=text],input[type=email]{width:100%;min-height:44px;border:1.5px solid var(--input-border);border-radius:8px;padding:9px 10px;background:#fff}
+textarea:focus,input[type=text]:focus,input[type=email]:focus,.narr:focus{border-color:var(--focus)}
+label.f{display:block;font-weight:600;font-size:14px;margin:8px 0 4px}
 .muted{color:var(--ink2)}
 .small{font-size:14px}
 .err{color:var(--red);font-weight:600}
 .ok{color:var(--teal);font-weight:600}
 /* privacy review */
 .review{display:grid;grid-template-columns:1fr 300px;gap:18px}
-.sendbox{font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word;background:#fff;border:1.5px solid var(--line);border-radius:8px;padding:12px;max-height:460px;overflow:auto}
+.sendbox{font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word;background:#fff;border:1.5px solid var(--input-border);border-radius:8px;padding:12px;max-height:460px;overflow:auto}
 .sendbox .w{cursor:pointer;border-radius:3px}
 .sendbox .w:hover{background:var(--hi)}
 .sendbox .w.maybe{background:#fff1b8;outline:1px solid #e0b100;border-radius:3px}
@@ -80,13 +90,13 @@ label.f{display:block;font-weight:600;font-size:14px;margin:8px 0 3px}
 .counts li{display:flex;justify-content:space-between;border-bottom:1px solid var(--rule);padding:6px 0;font-weight:600}
 .counts b{font-family:Fraunces,Georgia,serif;font-size:20px}
 .shield{background:var(--teal-bg);border:1.5px solid #9fd0c5;border-radius:8px;padding:12px;margin:12px 0;font-size:14.5px}
-.checkline{display:flex;gap:10px;align-items:flex-start;font-weight:600;margin:12px 0}
-.checkline input{width:20px;height:20px;margin-top:2px;flex:none}
+.checkline{display:flex;gap:10px;align-items:flex-start;font-weight:600;margin:12px 0;cursor:pointer}
+.checkline input{width:20px;height:20px;margin-top:2px;flex:none;cursor:pointer}
 /* waiting */
 .wait{display:flex;gap:16px;align-items:center}
 .spin{width:34px;height:34px;border-radius:50%;border:4px solid var(--rule);border-top-color:var(--red);animation:sp 1s linear infinite;flex:none}
 @keyframes sp{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}.btn,.price a,#toast{transition:none}}
 /* results */
 .sum{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:10px 0 18px}
 .sum div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
@@ -104,13 +114,14 @@ label.f{display:block;font-weight:600;font-size:14px;margin:8px 0 3px}
 .line h4{margin:12px 0 4px;font-size:14px;text-transform:uppercase;letter-spacing:.05em}
 .line p{margin:4px 0}
 .att{list-style:none;margin:4px 0;padding:0}
-.att li{display:flex;gap:8px;align-items:flex-start;margin:4px 0}
-.att input{width:18px;height:18px;margin-top:3px;flex:none}
-.narr{background:#fff;border:1.5px solid var(--line);border-radius:8px;padding:10px;font-size:15px}
+.att li{display:flex;gap:10px;align-items:flex-start;margin:6px 0}
+.att li label{cursor:pointer}
+.att input{width:20px;height:20px;margin-top:2px;flex:none;cursor:pointer}
+.narr{background:#fff;border:1.5px solid var(--input-border);border-radius:8px;padding:10px;font-size:15px}
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 /* letter */
 .letterbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:16px 0 8px}
-.letterbar h3{font-family:Fraunces,Georgia,serif;margin:0 12px 0 0;font-size:22px}
+.letterbar h2,.letterbar h3{font-family:Fraunces,Georgia,serif;margin:0 12px 0 0;font-size:22px}
 .letter{background:#fff;border:1px solid var(--line);box-shadow:0 14px 30px -20px rgba(22,32,46,.5);padding:46px 54px;font:15.5px/1.55 "Source Serif 4",Georgia,serif;color:#111;max-width:820px}
 .letter .lh{border-bottom:2px solid #111;padding-bottom:10px;margin-bottom:18px}
 .letter .lh b{font-size:19px}
@@ -120,18 +131,21 @@ label.f{display:block;font-weight:600;font-size:14px;margin:8px 0 3px}
 .letter [contenteditable]:focus{outline:2px dashed var(--focus)}
 .deadline{display:inline-block;background:var(--red-bg);color:var(--red);border-radius:6px;padding:3px 10px;font-weight:700}
 details.lhset{margin:14px 0}
-details.lhset summary{font-weight:700;cursor:pointer}
+details.lhset summary{font-weight:700;cursor:pointer;padding:8px 0;min-height:44px;display:flex;align-items:center;gap:6px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
 /* pro */
 .pro{display:grid;grid-template-columns:1.1fr .9fr;gap:22px;align-items:start}
 .price{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.price a{display:block;text-align:center;text-decoration:none;border:2px solid var(--ink);border-radius:10px;padding:14px;background:var(--card)}
-.price a b{display:block;font-family:Fraunces,Georgia,serif;font-size:30px}
+.price a{display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;text-decoration:none;border:2px solid var(--ink);border-radius:10px;padding:16px 14px;background:var(--card);transition:transform .15s,box-shadow .15s,background .15s}
+.price a:hover{transform:translateY(-2px);box-shadow:0 12px 24px -16px rgba(22,32,46,.55)}
+.price a b{display:block;font-family:Fraunces,Georgia,serif;font-size:30px;line-height:1.1}
 .price a.best{background:var(--ink);color:#fffdf8}
+.price .cta{display:inline-block;margin-top:12px;padding:7px 12px;border-radius:6px;font-size:14px;font-weight:700;white-space:nowrap;background:var(--ink);color:#fffdf8}
+.price a.best .cta{background:var(--red);color:#fffdf8}
 .hist li{margin:4px 0}
 footer{border-top:1px solid var(--line);margin-top:40px;padding:20px 0 40px;font-size:14px}
-#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(120px);background:var(--ink);color:#fffdf8;padding:11px 18px;border-radius:9px;font-weight:600;max-width:92vw;transition:transform .25s;z-index:20}
-#toast.on{transform:translateX(-50%) translateY(0)}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(120px);opacity:0;visibility:hidden;pointer-events:none;background:var(--ink);color:#fffdf8;padding:11px 18px;border-radius:9px;font-weight:600;max-width:92vw;transition:transform .25s,opacity .25s,visibility .25s;z-index:20}
+#toast.on{transform:translateX(-50%) translateY(0);opacity:1;visibility:visible;pointer-events:auto}
 [hidden]{display:none!important}
 @media (max-width:820px){
   .hero,.review,.pro,.cols{grid-template-columns:1fr}
@@ -142,7 +156,11 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:20px 0 40px;font
   #start{margin-top:16px}
   .drop{padding:18px 14px}
   .drop > p:first-of-type{display:none}
-  #sampleA,#sampleB{display:inline-block;padding:10px 0;min-height:44px}
+  .sample-links{line-height:1.45}
+  #sampleA,#sampleB{display:inline-flex;align-items:center;padding:8px 2px;min-height:44px}
+  .btn.small{min-height:44px;padding:9px 14px}
+  .linkbtn{min-height:44px;display:inline-flex;align-items:center;padding:4px 0}
+  .att li{padding:4px 0}
   .owncta .btn{min-height:44px}
   .sum{grid-template-columns:1fr 1fr}
   .letter{padding:24px 18px;overflow-wrap:break-word;max-width:100%}
@@ -150,13 +168,14 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:20px 0 40px;font
   .lhead > div:last-child{text-align:left!important;max-width:100%}
   .grid2{grid-template-columns:1fr}
   .wrap{padding:0 16px}
-  .top nav a{margin-left:10px}
+  .top nav{gap:10px}
 }
 #printArea{display:none}
 @media print{
   body{background:#fff}
   body.print-mode > *:not(#printArea){display:none!important}
   body.print-mode #printArea{display:block;font:11.5pt/1.5 "Source Serif 4",Georgia,serif;color:#000}
+  body:not(.print-mode) .skip-link,
   body:not(.print-mode) header.top,
   body:not(.print-mode) .hero,
   body:not(.print-mode) #start,
@@ -188,12 +207,14 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:20px 0 40px;font
 </style>
 </head>
 <body>
+<a class="skip-link" href="#main">Skip to main content</a>
 <div class="wrap">
 <header class="top">
-  <a class="brand" href="./"><i>&#10003;</i>Denial Desk</a>
-  <nav><a href="#how">How it works</a><a href="#proSec">Pricing</a></nav>
+  <a class="brand" href="./"><i aria-hidden="true">&#10003;</i>Denial Desk</a>
+  <nav aria-label="Primary"><a href="#how">How it works</a><a href="#proSec">Pricing</a></nav>
 </header>
 
+<main id="main" tabindex="-1">
 <div class="hero">
   <div>
     <h1>Denied dental claim? Drop the EOB. Get back <em>what to send</em> and the letter to sign.</h1>
@@ -211,17 +232,18 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:20px 0 40px;font
   </div>
 </div>
 
-<section class="step" id="start">
+<section class="step" id="start" aria-labelledby="startHeading">
   <div class="drop" id="drop">
-    <h2>Drop a denied EOB here</h2>
+    <h2 id="startHeading">Drop a denied EOB here</h2>
     <p>PDF from the payer portal or clearinghouse, a scan, or photos of its pages. One EOB at a time; it can hold several patients.</p>
     <div class="btnrow">
       <button class="btn red" id="btnFile" type="button">Choose EOB file</button>
-      <input id="file" type="file" accept=".pdf,image/*" multiple hidden>
+      <input id="file" type="file" accept=".pdf,image/*" multiple hidden aria-label="Choose EOB PDF or image files">
       <button class="btn alt" id="btnPaste" type="button">Paste EOB text instead</button>
     </div>
-    <p class="small" style="margin-top:12px">Just looking? <button class="linkbtn" id="sampleA" type="button">See a crown appeal</button> or <button class="linkbtn" id="sampleB" type="button">a missing x-ray resubmission</button>. Samples use made-up patients.</p>
+    <p class="small sample-links" style="margin-top:12px">Just looking? <button class="linkbtn" id="sampleA" type="button">See a crown appeal</button> or <button class="linkbtn" id="sampleB" type="button">a missing x-ray resubmission</button>. Samples use made-up patients.</p>
     <div id="pasteBox" hidden style="text-align:left;margin-top:12px">
+      <label class="f" for="pasteText">Paste the full EOB text</label>
       <textarea id="pasteText" rows="9" placeholder="Paste the whole EOB here: header, claim lines, remark codes and the appeal instructions."></textarea>
       <div class="btnrow"><button class="btn" id="btnUsePaste" type="button">Read this text</button></div>
     </div>
@@ -229,17 +251,17 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:20px 0 40px;font
   </div>
 </section>
 
-<section class="step" id="reviewSec" hidden>
+<section class="step" id="reviewSec" hidden aria-labelledby="reviewHeading">
   <div class="panel">
-    <h2 style="font-family:Fraunces,Georgia,serif;margin:0 0 4px">This is everything that leaves your computer</h2>
+    <h2 id="reviewHeading" style="font-family:Fraunces,Georgia,serif;margin:0 0 4px">This is everything that leaves your computer</h2>
     <p class="muted" style="margin:0 0 12px">Dark labels replace patient details. The real values stay in this browser and go back into your letter at the end. See a name or number we missed? Click the word to remove it.</p>
     <div class="review">
       <div>
-        <div class="sendbox" id="sendBox"></div>
+        <div class="sendbox" id="sendBox" tabindex="0" role="region" aria-label="Cleaned EOB text ready to send"></div>
         <div style="display:flex;gap:8px;margin-top:8px;align-items:end;flex-wrap:wrap"><div style="flex:1;min-width:180px"><label class="f" for="extraWord">Remove a word or number we missed</label><input id="extraWord" type="text" autocomplete="off"></div><button class="btn small alt" id="btnExtra" type="button">Remove</button><button class="btn small alt" id="btnUndoExtra" type="button" hidden>Undo last</button></div>
         <label class="f" for="note">Chart note for this visit (optional, makes an appeal much stronger)</label>
         <textarea id="note" rows="4" placeholder="Paste the clinical note from your practice software. It is cleaned the same way before it is sent."></textarea>
-        <div class="sendbox" id="noteBox" hidden style="margin-top:8px;max-height:200px"></div>
+        <div class="sendbox" id="noteBox" hidden tabindex="0" role="region" aria-label="Cleaned chart note" style="margin-top:8px;max-height:200px"></div>
       </div>
       <div>
         <ul class="counts" id="counts"></ul>
@@ -247,29 +269,29 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:20px 0 40px;font
         <p id="checkMsg" class="err" aria-live="polite"></p>
         <label class="checkline"><input type="checkbox" id="looked"> I looked: no patient name, date or ID number is left in the text.</label>
         <button class="btn red" id="btnSend" type="button" style="width:100%;justify-content:center" disabled>Read this EOB</button>
-        <p class="small" id="quotaMsg" style="margin-top:8px"></p>
+        <p class="small" id="quotaMsg" aria-live="polite" style="margin-top:8px"></p>
         <button class="linkbtn small" id="btnCancel" type="button">Start over</button>
       </div>
     </div>
   </div>
 </section>
 
-<section class="step" id="waitSec" hidden>
-  <div class="panel wait"><div class="spin"></div><div><b id="waitTitle">Reading the EOB…</b><div class="muted small" id="waitSub">Usually 2 to 4 minutes. Keep this tab open; you can come back to it from the list below if you close it.</div></div></div>
+<section class="step" id="waitSec" hidden aria-label="Reading progress">
+  <div class="panel wait" role="status" aria-live="polite"><div class="spin" aria-hidden="true"></div><div><b id="waitTitle">Reading the EOB…</b><div class="muted small" id="waitSub">Usually 2 to 4 minutes. Keep this tab open; you can come back to it from the list below if you close it.</div></div></div>
 </section>
 
-<section class="step" id="resultSec" hidden></section>
+<section class="step" id="resultSec" hidden aria-label="EOB results and appeal letters"></section>
 
-<section class="step" id="histSec" hidden>
-  <h3 style="font-family:Fraunces,Georgia,serif;margin:0 0 6px">Your EOBs on this computer</h3>
+<section class="step" id="histSec" hidden aria-labelledby="histHeading">
+  <h2 id="histHeading" style="font-family:Fraunces,Georgia,serif;font-size:20px;margin:0 0 6px">Your EOBs on this computer</h2>
   <p class="small muted" style="margin:0 0 6px">Your last 60 EOBs, kept in this browser only (with the patient details) for up to 30 days. Nothing here is on our server.</p>
   <ul class="hist" id="histList"></ul>
 </section>
 
-<section class="step" id="how">
+<section class="step" id="how" aria-label="How Denial Desk works">
   <div class="cols">
     <div class="panel">
-      <h3 style="font-family:Fraunces,Georgia,serif;margin-top:0">Three steps, back in 2 to 4 minutes</h3>
+      <h2 style="font-family:Fraunces,Georgia,serif;font-size:20px;margin-top:0">Three steps, back in 2 to 4 minutes</h2>
       <ol style="padding-left:20px;margin:0">
         <li><b>Drop the EOB.</b> Your browser reads it and strips patient names, dates, ID numbers and addresses. You see exactly what is sent.</li>
         <li><b>We read the denial.</b> Each line gets a path: resubmit with records, corrected claim, appeal, bill the patient, or call the payer, with why.</li>
@@ -277,18 +299,18 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:20px 0 40px;font
       </ol>
     </div>
     <div class="panel">
-      <h3 style="font-family:Fraunces,Georgia,serif;margin-top:0">Why the patient's details are safe</h3>
+      <h2 style="font-family:Fraunces,Georgia,serif;font-size:20px;margin-top:0">Why the patient's details are safe</h2>
       <p style="margin-top:0">Cleaning happens in your browser before anything is sent, and our server runs the same check again and refuses text that still has a name-like word, a date or a long number in it. The cleaned text, with labels such as [NAME-2] and [DATE-3 2026] in place of the details, is read by Claude, an AI model from Anthropic, and kept on our server for 30 days so we can check the answers. The finished letter gets the real details back on your computer.</p>
       <p class="small">Denial Desk suggests what to send; your dentist decides what is clinically true and signs. It is not legal or clinical advice.</p>
     </div>
   </div>
 </section>
 
-<section class="step" id="proSec">
+<section class="step" id="proSec" aria-labelledby="proHeading">
   <div id="wallBanner" role="alert" hidden style="background:var(--red-bg);border:2px solid var(--red);border-radius:10px;padding:14px 16px;margin-bottom:14px;font-weight:700;color:var(--red)"></div>
   <div class="pro panel">
     <div>
-      <h2 style="font-family:Fraunces,Georgia,serif;margin:0 0 8px">Your first 3 EOBs are free</h2>
+      <h2 id="proHeading" style="font-family:Fraunces,Georgia,serif;margin:0 0 8px">Your first 3 EOBs are free</h2>
       <p style="margin:0 0 10px">After that, Pro reads every EOB your office gets: up to 150 a day, every payer, every patient on the EOB. $49 a month is less than one crown.</p>
       <ul class="small" style="margin:0 0 12px;padding-left:18px">
         <li><b>Free (first 3 EOBs):</b> full line-by-line action plan, attachments checklist, narratives, appeal &amp; resubmission letters, Word/Print/CSV export — no sign-up.</li>
@@ -296,8 +318,8 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:20px 0 40px;font
       </ul>
       <div id="proBuy">
         <div class="price">
-          <a id="buyMonth" class="best" href="#" target="_blank" rel="noopener noreferrer"><b>$49</b><span>a month</span><br><span class="small">cancel any time</span></a>
-          <a id="buyYear" href="#" target="_blank" rel="noopener noreferrer"><b>$490</b><span>a year</span><br><span class="small">save $98 · two months free</span></a>
+          <a id="buyMonth" class="best" href="#" target="_blank" rel="noopener noreferrer"><div><b>$49</b><span>a month</span><br><span class="small">cancel any time</span></div><span class="cta">Start Monthly</span></a>
+          <a id="buyYear" href="#" target="_blank" rel="noopener noreferrer"><div><b>$490</b><span>a year</span><br><span class="small">save $98 · two months free</span></div><span class="cta">Start Yearly</span></a>
         </div>
         <p class="small" style="margin-top:10px">Checkout and cancelling are on Whop, any time. 30-day refund guarantee — email <a href="mailto:sam@samsbench.com">sam@samsbench.com</a>.</p>
       </div>
@@ -310,10 +332,11 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:20px 0 40px;font
         <div style="margin-top:10px"><button class="btn" id="btnUnlock" type="button">Unlock Pro</button></div>
       </div>
       <p id="proMsg" class="small" aria-live="polite"></p>
-      <p id="proOn" class="ok" hidden>Pro is on in this browser.</p>
+      <p id="proOn" class="ok" role="status" aria-live="polite" hidden>Pro is on in this browser.</p>
     </div>
   </div>
 </section>
+</main>
 
 <footer>
   <div>Denial Desk is made by <a href="https://samsbench.com/">samsbench.com</a>, small tools for people who run small businesses. Questions or a wrong answer on your EOB: <a href="mailto:sam@samsbench.com">sam@samsbench.com</a></div>
@@ -321,7 +344,7 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:20px 0 40px;font
   <p class="sb-contact" style="margin:10px 0 0;font-size:14px">Questions or refunds: <a href="mailto:sam@samsbench.com">sam@samsbench.com</a> · <a href="https://samsbench.com/privacy/">Privacy</a> · <a href="https://samsbench.com/terms/">Terms</a> · <a href="https://samsbench.com/refund/">Refunds (30 days)</a> · <a href="https://samsbench.com/">All tools at samsbench.com</a></p>
 </footer>
 </div>
-<div id="toast" role="status"></div>
+<div id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 <div id="printArea"></div>
 
 <script>// generated by tools/build_words.py — do not edit by hand
@@ -1404,12 +1427,12 @@ function renderResult(job, stay){
   LH_SHOWN = false;
   JOB = job; var res = job.result || {}, el = $('resultSec');
   el.hidden = false;
-  if(res.is_eob === false){ el.innerHTML = '<div class="panel"><h3 style="margin-top:0">This doesn\'t look like a dental EOB</h3><p>' + esc(R(res.why_not || '')) + '</p><button class="btn alt" type="button" data-act="again">Try another file</button></div>'; return; }
+  if(res.is_eob === false){ el.innerHTML = '<div class="panel"><h2 style="font-family:Fraunces,Georgia,serif;font-size:22px;margin-top:0">This doesn\'t look like a dental EOB</h2><p>' + esc(R(res.why_not || '')) + '</p><button class="btn alt" type="button" data-act="again">Try another file</button></div>'; return; }
   var lines = []; (res.claims || []).forEach(function(c){ (c.lines || []).forEach(function(l){ lines.push(l); }); });
   var stake = 0, n = {}; lines.forEach(function(l){ if(l.path !== 'patient' && l.path !== 'writeoff') stake += +l.at_stake || 0; n[l.path] = (n[l.path] || 0) + 1; });
   var h = '';
   var own = job.sample ? '<div class="panel owncta" style="margin:12px 0"><b>That was a made-up EOB. Try one of yours: your first 3 are free, no sign-up.</b><div class="btnrow" style="justify-content:flex-start;margin-top:10px"><button class="btn red small" type="button" data-act="ownfile">Choose EOB file</button><button class="btn alt small" type="button" data-act="ownpaste">Paste EOB text</button><button class="btn alt small" type="button" data-act="again">Clear sample</button></div></div>' : '';
-  h += '<div class="letterbar"><h3>' + esc(R(res.payer || 'Your EOB')) + '</h3>' + (job.sample ? '<span class="pstamp ps-call">Sample, made-up patient</span>' : '') + '<span class="small muted">' + esc(job.name || '') + '</span>' + (lines.length ? '<button class="btn small alt" type="button" data-act="csv" style="margin-left:auto">Export tracker (CSV)</button>' : '') + '</div>';
+  h += '<div class="letterbar"><h2>' + esc(R(res.payer || 'Your EOB')) + '</h2>' + (job.sample ? '<span class="pstamp ps-call">Sample, made-up patient</span>' : '') + '<span class="small muted">' + esc(job.name || '') + '</span>' + (lines.length ? '<button class="btn small alt" type="button" data-act="csv" style="margin-left:auto">Export tracker (CSV)</button>' : '') + '</div>';
   h += own;
   h += '<div class="sum"><div><b>' + money0(stake) + '</b><span>billed on lines worth pursuing with the payer</span></div>' +
     '<div><b>' + ((n.resubmit || 0) + (n.corrected || 0)) + '</b><span>to resubmit or correct</span></div>' +
@@ -1423,7 +1446,7 @@ function renderResult(job, stay){
     h += lettersHtml(c, ci);
   });
   if(res.truncated) h += '<p class="err">This EOB had more claims than we read in one go (' + res.truncated + '). Send the rest as a second EOB.</p>';
-  if((res.notes || []).length) h += '<div class="panel" style="margin-top:16px"><h4 style="margin:0 0 6px">Also worth knowing</h4><ul style="margin:0;padding-left:20px">' + res.notes.map(function(x){ return '<li>' + RH(x) + '</li>'; }).join('') + '</ul></div>';
+  if((res.notes || []).length) h += '<div class="panel" style="margin-top:16px"><h3 style="margin:0 0 6px;font-size:17px">Also worth knowing</h3><ul style="margin:0;padding-left:20px">' + res.notes.map(function(x){ return '<li>' + RH(x) + '</li>'; }).join('') + '</ul></div>';
   h += own;
   h += '<div class="btnrow" style="justify-content:flex-start;margin-top:18px"><button class="btn alt" type="button" data-act="again">' + (job.sample ? 'Try my own EOB' : 'Read another EOB') + '</button></div>';
   el.innerHTML = h;
@@ -1449,7 +1472,7 @@ function lineHtml(l, ci, li){
   if(l.fix) h += '<h4>' + (p === 'call' ? 'Ask them' : 'Change on the claim') + '</h4><p>' + RH(l.fix) + '</p>';
   if((l.attach || []).length) h += '<h4>Attach</h4><ul class="att">' + l.attach.map(function(a, ai){ var kk = k + '.' + ai; return '<li><input type="checkbox" data-att="' + kk + '"' + (JOB.att[kk] ? ' checked' : '') + ' id="at' + kk.replace(/\./g, '_') + '"><label for="at' + kk.replace(/\./g, '_') + '">' + RH(a) + '</label></li>'; }).join('') + '</ul>';
   if(l.narrative && JOB.narr && JOB.narr[k]) h += '<p class="small"><b>You edited this narrative, so newly ticked findings are not in it.</b> <button class="linkbtn small" type="button" data-renarr="' + k + '">Rebuild it (drops your typing)</button></p>';
-  if(l.narrative){ var ntxt = R(narrWithFindings(l, k)); h += '<h4>Narrative for the claim (edit it; the dentist must agree with every clinical statement)</h4><div class="narr" contenteditable="true" spellcheck="false" data-narr="' + k + '">' + RH(narrWithFindings(l, k)) + '</div><div style="margin-top:6px"><button class="btn small alt" type="button" data-copyn="' + k + '">Copy narrative</button> <span class="small ' + (ntxt.length > 400 ? 'err' : 'muted') + '" data-narr-len="' + k + '">' + narrLenText(ntxt.length) + '</span></div>'; }
+  if(l.narrative){ var ntxt = R(narrWithFindings(l, k)); h += '<h4>Narrative for the claim (edit it; the dentist must agree with every clinical statement)</h4><div class="narr" role="textbox" aria-multiline="true" aria-label="Claim narrative for ' + esc(R(l.code || 'line')) + '" contenteditable="true" spellcheck="false" data-narr="' + k + '">' + RH(narrWithFindings(l, k)) + '</div><div style="margin-top:6px"><button class="btn small alt" type="button" data-copyn="' + k + '">Copy narrative</button> <span class="small ' + (ntxt.length > 400 ? 'err' : 'muted') + '" data-narr-len="' + k + '">' + narrLenText(ntxt.length) + '</span></div>'; }
   if((l.dentist_checks || []).length && p !== 'patient' && p !== 'writeoff' && p !== 'call') h += '<h4>Dentist: tick what is true for this tooth</h4><ul class="att">' + l.dentist_checks.map(function(a, ai){ var kk = k + '.' + ai; return '<li><input type="checkbox" data-tick="' + kk + '"' + (JOB.ticks[kk] ? ' checked' : '') + ' id="tk' + kk.replace(/\./g, '_') + '"><label for="tk' + kk.replace(/\./g, '_') + '">' + RH(a) + '</label></li>'; }).join('') + '</ul>';
   else if((l.dentist_checks || []).length) h += '<p class="small"><b>If one of these is true, an appeal may work:</b> read this EOB again with a chart note that says so, and the appeal letter comes with it. ' + l.dentist_checks.map(RH).join('; ') + '.</p>';
   return h + '</div>';
@@ -1577,7 +1600,7 @@ function letterBlock(id, title, inner){
   var key = JOB.id + ':' + id;
   var edited = !!JOB.edits[id];
   return (edited ? '<p class="small" style="margin:14px 0 0"><b>You typed into this letter, so new ticks and letterhead changes are not in it.</b> <button class="linkbtn small" type="button" data-rebuild="' + id + '">Rebuild it (drops your typing)</button></p>' : '') + '<div class="letterbar"><h3>' + title + '</h3><button class="btn small" type="button" data-print="' + id + '">Print</button><button class="btn small alt" type="button" data-doc="' + id + '">Download Word</button><button class="btn small alt" type="button" data-copyl="' + id + '">Copy text</button></div>' +
-    '<div class="letter" id="L_' + id + '" contenteditable="true" spellcheck="false" data-key="' + esc(key) + '" data-ref="' + esc(REF_LINE) + '">' + (JOB.edits[id] || inner) + '</div><p class="small muted">You can type straight into the letter. Highlighted bits need filling in.</p>';
+    '<div class="letter" id="L_' + id + '" role="textbox" aria-multiline="true" aria-label="' + esc(title) + ' (editable)" contenteditable="true" spellcheck="false" data-key="' + esc(key) + '" data-ref="' + esc(REF_LINE) + '">' + (JOB.edits[id] || inner) + '</div><p class="small muted">You can type straight into the letter. Highlighted bits need filling in.</p>';
 }
 function phRest(e){ var t = (e.textContent || '').trim(), h = (e.getAttribute('data-ph') || '').trim(); return h && t.indexOf(h) >= 0 ? t.replace(h, '').trim() : t; }
 function isBlank(e){ var t = phRest(e); return !t || /^_+$/.test(t); }
