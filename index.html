@@ -194,6 +194,7 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:20px 0 40px;font
   body:not(.print-mode) [data-renarr],
   body:not(.print-mode) [data-rebuild],
   body:not(.print-mode) #toast{display:none!important}
+  body:not(.print-mode) .wrap{padding:14mm 16mm}
   body:not(.print-mode) .letter{box-shadow:none;border-color:#bbb;max-width:none;padding:18pt}
   body:not(.print-mode) .line{break-inside:avoid;page-break-inside:avoid}
   #printArea .lh{border-bottom:1.5pt solid #000;padding-bottom:6pt;margin-bottom:12pt}
@@ -1321,7 +1322,7 @@ function wordClick(e){
   CUR.extra.push(w); trackOnce('extra-redact'); rescrub(); say('Removed "' + w + '" everywhere in this EOB.');
 }
 $('sendBox').addEventListener('click', wordClick);
-function extraWord(){ var w = $('extraWord').value.trim(); if(!w || !CUR) return; if(w.length > 40){ say('Type one word or number at a time.'); return; } CUR.extra.push(w); trackOnce('extra-redact'); $('extraWord').value = ''; rescrub(); say('Removed "' + w + '" everywhere in this EOB.'); }
+function extraWord(){ var w = $('extraWord').value.trim(); if(!w || !CUR) return; if(w.length > 40){ say('Type one word or number at a time.'); return; } var before = CUR.scrub ? CUR.scrub.clean : ''; CUR.extra.push(w); rescrub(); if(CUR.scrub && CUR.scrub.clean === before){ CUR.extra.pop(); rescrub(); $('extraWord').value = ''; say('Nothing matching "' + w + '" is left in the text to send (it may already be removed).'); return; } trackOnce('extra-redact'); $('extraWord').value = ''; say('Removed "' + w + '" everywhere in this EOB.'); }
 $('btnExtra').addEventListener('click', extraWord);
 $('btnUndoExtra').addEventListener('click', function(){ if(!CUR || !CUR.extra || !CUR.extra.length) return; var w = CUR.extra.pop(); rescrub(); say('Restored "' + w + '".'); });
 $('extraWord').addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); extraWord(); } }); $('noteBox').addEventListener('click', wordClick);
@@ -1567,7 +1568,7 @@ function lettersHtml(c, ci){
     var hasCorr = rs.some(function(l){ return l.path === 'corrected'; }), hasRec = rs.some(function(l){ return l.path === 'resubmit'; });
     var body = '<p>Please find enclosed ' + (hasCorr && hasRec ? 'a corrected claim and the supporting records' : hasCorr ? 'a corrected claim' : 'the supporting records') +
       ' for the services below, as processed' + (c.eob_date ? ' on the explanation of benefits dated ' + esc(R(c.eob_date)) : '') + '. Please reprocess them.</p>';
-    body += rs.map(function(l, i){ var li = (c.lines || []).indexOf(l); return '<p><b>' + RH(l.code) + (l.tooth ? (/^(?:UR|UL|LR|LL|UA|LA|FM)$/i.test(R(l.tooth)) ? ', ' + RH(l.tooth) : ', tooth #' + RH(l.tooth)) : '') + (l.surface ? ' ' + RH(l.surface) : '') + ', ' + RH(l.dos) + '.</b> ' + (l.remark ? 'Remark ' + RH(l.remark) + '.' : '') + (l.path === 'corrected' ? ' <b>A corrected claim is enclosed' + (l.correction ? ': ' + RH(l.correction) : '') + '.</b>' : '') + (l.narrative ? '<br><i>Narrative:</i> ' + RH(narrWithFindings(l, ci + '.' + li)) : '') + '</p>'; }).join('');
+    body += rs.map(function(l, i){ var li = (c.lines || []).indexOf(l); var fixTxt = l.correction || l.fix; return '<p><b>' + RH(l.code) + (l.tooth ? (/^(?:UR|UL|LR|LL|UA|LA|FM)$/i.test(R(l.tooth)) ? ', ' + RH(l.tooth) : ', tooth #' + RH(l.tooth)) : '') + (l.surface ? ' ' + RH(l.surface) : '') + ', ' + RH(l.dos) + '.</b> ' + (l.remark ? 'Remark ' + RH(l.remark) + '.' : '') + (l.path === 'corrected' ? ' <b>A corrected claim is enclosed' + (fixTxt ? ': ' + RH(fixTxt) : '') + '.</b>' : '') + (l.narrative ? '<br><i>Narrative:</i> ' + RH(narrWithFindings(l, ci + '.' + li)) : '') + '</p>'; }).join('');
     body += '<p>Thank you. Please contact our office with any questions.</p>';
     h += letterBlock('rs' + ci, 'Resubmission cover letter', lhHtml() + '<p>' + today + '</p><p>' + (payer || 'Claims Department') + '<br>' + (c.claims_to ? addrHtml(String(c.claims_to).replace(/^[^\[]*?(?=\[)/, '')) : '<span class="fill ph" data-ph="Claims mailing address (on the EOB or the payer portal)">Claims mailing address (on the EOB or the payer portal)</span>') + '</p><p><b>' + (hasCorr ? 'Corrected claim' + (hasRec ? ' and additional documentation' : '') : 'Additional documentation') + ' for claim ' + esc(R(c.claim_no) || '____') + '</b></p>' + claimRef(c) +
       '<p>Dear Claims Department:</p>' + body + sigHtml() + encl(att));
@@ -1655,9 +1656,9 @@ $('resultSec').addEventListener('click', function(e){
     var kk0 = t.dataset.copyn, anyTick = Object.keys(JOB.ticks).some(function(x){ return x.indexOf(kk0 + '.') === 0 && JOB.ticks[x]; });
     if(!anyTick && !JOB.sample && !window.confirm('No finding is ticked for this tooth. Read the narrative: the dentist must agree with every clinical statement in it. Copy anyway?')) return; copyText(n.innerText).then(function(ok){ say(ok ? 'Narrative copied. Paste it into the claim\'s narrative box.' : 'Couldn\'t copy here; select the text instead.'); }); exported('narrative-copy'); return; }
   var id = t.dataset.print || t.dataset.doc || t.dataset.copyl; if(!id) return;
-  if(LH_DRAWN !== JSON.stringify(LH)){ var yq = window.scrollY; renderResult(JOB, true); window.scrollTo(0, yq); }   // letterhead typed after the letter was drawn (r7 S1)
-  var L = $('L_' + id);
   keepLH();
+  if(LH_DRAWN !== JSON.stringify(LH)){ lsSet('dd.lh', LH); var yq = window.scrollY; renderResult(JOB, true); window.scrollTo(0, yq); }   // letterhead typed after the letter was drawn (r7 S1)
+  var L = $('L_' + id);
   var blanks = Array.prototype.filter.call(L.querySelectorAll('.ph'), isBlank).length + (L.innerText.match(/(^|[^_])_{4,6}(?!_)/g) || []).length;
   if(blanks && !window.confirm('This letter still has ' + blanks + ' blank' + (blanks > 1 ? 's' : '') + ' (highlighted in yellow). They will print as blank lines. Continue?')) return;
   var X = forExport(L);
