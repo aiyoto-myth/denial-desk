@@ -1117,7 +1117,7 @@ var SELFTEST = SRC.indexOf('selftest') === 0;
 var FROM_MAIL = !SELFTEST && OWN_RE.test(SRC);   // .mail = came with one of our letter codes
 var SKIP = false; try{ SKIP = localStorage.getItem('skipgc') === 't'; }catch(e){}
 var QUEUE = [], SENDING = false, GC_READY = 0, GC_WAIT = 0, ONCE = {};
-function push(n){ if(!SKIP){ QUEUE.push(n); drain(); } }
+function push(n){ if(!SKIP && QUEUE.length < 200){ QUEUE.push(n); drain(); } }
 function track(name){
   if(SELFTEST){ push(name + '.' + SRC); return; }
   push(name);
@@ -1164,11 +1164,14 @@ function saveJobs(){
     ['ticks', 'att', 'edits', 'narr'].forEach(function(f){ m2[f] = Object.assign({}, d[f] || {}, m2[f] || {}); });
     if(!m2.result && d.result) m2.result = d.result; if(!m2.counted && d.counted) m2.counted = d.counted; m2.mt = Math.max(m2.mt || 0, d.mt || 0); });
   DELETED = Object.assign({}, lsGet('dd.deleted', {}) || {}, DELETED);
+  var now30 = Date.now() - 30 * 864e5, pruned = false;
+  Object.keys(DELETED).forEach(function(k){ if(!(DELETED[k] > now30)){ delete DELETED[k]; pruned = true; } });
+  if(pruned) lsSet('dd.deleted', DELETED);
   JOBS = disk.filter(function(j){ return j && j.id && !mine[j.id] && Date.now() - j.at < 30 * 864e5; }).concat(JOBS).filter(function(j){ return !DELETED[j.id]; }).sort(function(a, b){ return a.at - b.at; });
-  var keep = JOBS.slice(-60);
-  for(var tries = 0; tries < 5 && !lsSet('dd.jobs', keep); tries++){ keep = keep.slice(Math.ceil(keep.length / 3)); }
-  if(keep.length < JOBS.length && tries){ say('This browser is nearly full, so the oldest EOBs were removed from the list here.'); JOBS = keep; }
-  if(!lsSet('dd.jobs', keep)){ say('This browser isn\'t saving (private window or full). Print or download your letters before you close the tab.'); } }
+  var keep = JOBS.slice(-60), saved = false;
+  for(var tries = 0; tries < 5; tries++){ if(lsSet('dd.jobs', keep)){ saved = true; break; } keep = keep.slice(Math.ceil(keep.length / 3)); }
+  if(saved && keep.length < JOBS.length && tries){ say('This browser is nearly full, so the oldest EOBs were removed from the list here.'); JOBS = keep; }
+  if(!saved){ say('This browser isn\'t saving (private window or full). Print or download your letters before you close the tab.'); } }
 var LH = lsGet('dd.lh', {}) || {};
 var PRO = lsGet('dd.pro', {}) || {};
 function isPro(){ return !!(PRO.email || PRO.gift); }
@@ -1219,15 +1222,18 @@ function readPdf(file){
     if(doc.numPages > 20) PDF_NOTE = 'Only the first 20 pages were read. Split longer EOBs.';
     var ocrLeft = 8;
     // page by page: text layer if it has one, else OCR that page here (mixed text + scanned PDFs)
-    return pages.reduce(function(p, n){ return p.then(function(acc){ return doc.getPage(n).then(function(pg){
+    var run = pages.reduce(function(p, n){ return p.then(function(acc){ return doc.getPage(n).then(function(pg){
       return pg.getTextContent().then(function(tc){
         var t = itemsToText(tc.items, pg.getViewport({scale:1}));
-        if(t.replace(/\s/g, '').length > 40) return acc + '\n\n' + t;
-        if(ocrLeft-- <= 0){ PDF_NOTE = 'Only 8 scanned pages are read at a time. Split longer scans.'; return acc; }
+        if(t.replace(/\s/g, '').length > 40){ try{ pg.cleanup(); }catch(e){} return acc + '\n\n' + t; }
+        if(ocrLeft-- <= 0){ try{ pg.cleanup(); }catch(e){} PDF_NOTE = 'Only 8 scanned pages are read at a time. Split longer scans.'; return acc; }
         track('ocr-used');
         var vp = pg.getViewport({scale:2.2}), c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
-        return pg.render({canvasContext:c.getContext('2d'), viewport:vp}).promise.then(function(){ return ocr(c); }).then(function(o){ return acc + '\n\n' + o; });
-      }); }); }); }, Promise.resolve(''));
+        return pg.render({canvasContext:c.getContext('2d'), viewport:vp}).promise.then(function(){ return ocr(c); }).then(function(o){
+          c.width = 0; c.height = 0; try{ pg.cleanup(); }catch(e){} return acc + '\n\n' + o;
+        }, function(err){ c.width = 0; c.height = 0; try{ pg.cleanup(); }catch(e){} throw err; });
+      }, function(err){ try{ pg.cleanup(); }catch(e){} throw err; }); }); }); }, Promise.resolve(''));
+    return run.then(function(out){ try{ doc.destroy(); }catch(e){} return out; }, function(err){ try{ doc.destroy(); }catch(e){} throw err; });
   });
 }
 function ocr(img){
@@ -1268,7 +1274,7 @@ function takeFile(fs){
   });
 }
 function begin(raw, name, sample){
-  $('readMsg').textContent = ''; WAITING = ''; $('waitSec').hidden = true;
+  $('readMsg').textContent = ''; clearTimeout(POLL); clearTimeout(noteT); WAITING = ''; $('waitSec').hidden = true;
   if(!sample){ trackOnce('u-start'); if(!FIRST){ FIRST = isoToday(); lsSet('dd.first', FIRST); } }
   if(String(raw).length > 60000) say('That was very long; only the first 60,000 characters are used. Send the rest as a second EOB.');
   CUR = {raw:String(raw).slice(0, 60000), name:name || 'Pasted EOB', extra:[], note:'', sample:!!sample};
@@ -1334,7 +1340,7 @@ $('checkMsg').addEventListener('click', function(e){
   if(e.target.id === 'ocrOk'){ CUR.ocrOk = true; rescrub(); }
   if(e.target.id === 'ocrEdit'){ $('pasteBox').hidden = false; $('pasteText').value = CUR.raw; $('pasteText').focus(); say('Fix the text, then press Read this text.'); }
 });
-$('btnCancel').addEventListener('click', function(){ CUR = null; $('reviewSec').hidden = true; $('start').scrollIntoView({behavior:'smooth'}); });
+$('btnCancel').addEventListener('click', function(){ clearTimeout(POLL); clearTimeout(noteT); CUR = null; $('reviewSec').hidden = true; $('start').scrollIntoView({behavior:'smooth'}); });
 
 /* ---------- sending and waiting ---------- */
 var POLL = 0, WAITING = '';
@@ -1446,7 +1452,7 @@ function renderResult(job, stay){
     c.lines.forEach(function(l, li){ h += lineHtml(l, ci, li); });
     h += lettersHtml(c, ci);
   });
-  if(res.truncated) h += '<p class="err">This EOB had more claims than we read in one go (' + res.truncated + '). Send the rest as a second EOB.</p>';
+  if(res.truncated) h += '<p class="err">This EOB had more claims than we read in one go (' + esc(res.truncated) + '). Send the rest as a second EOB.</p>';
   if((res.notes || []).length) h += '<div class="panel" style="margin-top:16px"><h3 style="margin:0 0 6px;font-size:17px">Also worth knowing</h3><ul style="margin:0;padding-left:20px">' + res.notes.map(function(x){ return '<li>' + RH(x) + '</li>'; }).join('') + '</ul></div>';
   h += own;
   h += '<div class="btnrow" style="justify-content:flex-start;margin-top:18px"><button class="btn alt" type="button" data-act="again">' + (job.sample ? 'Try my own EOB' : 'Read another EOB') + '</button></div>';
@@ -1458,11 +1464,12 @@ function deadlineHtml(c){
   if(!(c.lines || []).some(function(l){ return l.path === 'appeal'; })) return '';
   if(!d || !a.deadline_days) return '<span class="deadline">Appeal deadline: check the EOB (the date wasn\'t readable)</span>';
   var due = new Date(d.getFullYear(), d.getMonth(), d.getDate() + a.deadline_days);
-  if(due < new Date()) return '<span class="deadline">The appeal window may have ended on ' + esc(fmtDate(due)) + '. Call the payer before sending.</span>';
+  var today0 = new Date(); today0.setHours(0, 0, 0, 0);
+  if(due < today0) return '<span class="deadline">The appeal window may have ended on ' + esc(fmtDate(due)) + '. Call the payer before sending.</span>';
   return '<span class="deadline">Appeal window ends ' + esc(fmtDate(due)) + (a.deadline_printed ? '' : ' (usual limit: check the EOB)') + '</span>';
 }
 function lineHtml(l, ci, li){
-  var k = ci + '.' + li, p = l.path;
+  var k = ci + '.' + li, p = String(l.path || '').replace(/[^a-z0-9_-]/gi, '');
   var h = '<div class="line p-' + p + '"><div class="lhead"><div><span class="code">' + RH(l.code) + '</span> ' + (l.tooth ? '<b>#' + RH(l.tooth) + '</b> ' : '') + (l.surface ? RH(l.surface) + ' ' : '') +
     '<span class="muted">' + esc(R(l.desc)) + ' · ' + esc(R(l.dos)) + '</span><div class="small">Billed ' + money(l.billed) + ' · paid ' + money(l.paid) + (l.remark ? ' · remark ' + RH(l.remark) : '') + '</div></div>' +
     '<div style="text-align:right"><span class="pstamp ps-' + p + '">' + esc(PATH_LABEL[p] || p) + '</span>' + (p !== 'patient' && p !== 'writeoff' && l.at_stake ? '<div class="money" style="margin-top:6px">' + money(l.at_stake) + ' at stake</div>' : '') + '</div></div>';
@@ -1577,10 +1584,9 @@ function lettersHtml(c, ci){
   return h;
 }
 /* enclosures: what the office ticked under "Attach" for these lines; nothing ticked yet -> the suggested list without "if available" */
-function enclosuresFor(c, ci, paths, fallback){
-  var ticked = [], all = [], seen = {};
+function enclosuresFor(c, ci, paths){
+  var ticked = [], seen = {};
   (c.lines || []).forEach(function(l, li){ if(paths.indexOf(l.path) < 0) return; (l.attach || []).forEach(function(x, ai){
-    var k = String(x).toLowerCase().replace(/[^a-z0-9#]+/g, ' ').trim();
     var lab = enclLabel(R(x)), k2 = lab.toLowerCase().replace(/[^a-z0-9#]+/g, ' ').trim();
     if(JOB.att[ci + '.' + li + '.' + ai] && !seen['t' + k2]){ seen['t' + k2] = 1; ticked.push(lab); } }); });
   return ticked;   // r3: only what the office ticked as pulled; nothing ticked -> a blank to fill, never a claimed enclosure
@@ -1618,18 +1624,18 @@ window.addEventListener('afterprint', function(){ document.body.classList.remove
 function keepLH(){ document.querySelectorAll('[data-lh]').forEach(function(i){ LH[i.dataset.lh] = i.value.trim().slice(0, 120); }); }
 function exported(kind){ if(JOB && !JOB.sample){ trackOnce('u-export'); track(kind); } else track(kind + '-sample'); }
 $('resultSec').addEventListener('input', function(e){
-  var N = e.target.closest && e.target.closest('.narr'); if(N && JOB){ JOB.narr = JOB.narr || {}; JOB.narr[N.dataset.narr] = N.innerText; var cl = document.querySelector('[data-narr-len="' + N.dataset.narr + '"]'); if(cl){ var nlen = N.innerText.length; cl.textContent = narrLenText(nlen); cl.className = 'small ' + (nlen > 400 ? 'err' : 'muted'); } touch(); saveJobs(); return; }
+  var N = e.target.closest && e.target.closest('.narr'); if(N && JOB){ JOB.narr = JOB.narr || {}; JOB.narr[N.dataset.narr] = N.innerText; var cl = document.querySelector('[data-narr-len="' + N.dataset.narr + '"]'); if(cl){ var nlen = N.innerText.length; cl.textContent = narrLenText(nlen); cl.className = 'small ' + (nlen > 400 ? 'err' : 'muted'); } touch(); if(!JOB.sample) saveJobs(); return; }
   var L = e.target.closest && e.target.closest('.letter'); if(L && JOB){
     // typing over a yellow hint: it is no longer a hint (r5 M1)
     try{ var sel = window.getSelection(), an = sel && sel.anchorNode, ph = an && (an.nodeType === 1 ? an : an.parentNode).closest('.ph'); if(ph && !isBlank(ph)){ ph.classList.remove('ph', 'fill'); ph.removeAttribute('data-ph'); } }catch(err){}
-    JOB.edits[L.id.slice(2)] = L.innerHTML; touch(); saveJobs(); }
+    JOB.edits[L.id.slice(2)] = L.innerHTML; touch(); if(!JOB.sample) saveJobs(); }
 });
 $('resultSec').addEventListener('change', function(e){
   var t = e.target; if(!JOB) return;
   if(t.dataset.lh){ keepLH(); lsSet('dd.lh', LH); return; }
-  if(t.dataset.att){ var ak = t.dataset.att; JOB.att[ak] = t.checked; touch(); saveJobs(); var y3 = window.scrollY; keepLH(); LH_SHOWN = false; renderResult(JOB, true); window.scrollTo(0, y3); var b3 = document.querySelector('[data-att="' + ak + '"]'); if(b3) b3.focus(); }
+  if(t.dataset.att){ var ak = t.dataset.att; JOB.att[ak] = t.checked; touch(); if(!JOB.sample) saveJobs(); var y3 = window.scrollY; keepLH(); LH_SHOWN = false; renderResult(JOB, true); window.scrollTo(0, y3); var b3 = document.querySelector('[data-att="' + ak + '"]'); if(b3) b3.focus(); }
   if((t.dataset.tick || t.dataset.att) && Object.keys(JOB.edits || {}).length) say('You typed into a letter below, so this tick is not added to it. Use "Rebuild it" above that letter, or type it in.');
-  if(t.dataset.tick){ var tk = t.dataset.tick; JOB.ticks[tk] = t.checked; touch(); saveJobs(); keepLH(); trackOnce(JOB.sample ? 'finding-tick-sample' : 'finding-tick'); var y = window.scrollY; LH_SHOWN = false; renderResult(JOB, true); window.scrollTo(0, y); var b2 = document.querySelector('[data-tick="' + tk + '"]'); if(b2) b2.focus(); }
+  if(t.dataset.tick){ var tk = t.dataset.tick; JOB.ticks[tk] = t.checked; touch(); if(!JOB.sample) saveJobs(); keepLH(); trackOnce(JOB.sample ? 'finding-tick-sample' : 'finding-tick'); var y = window.scrollY; LH_SHOWN = false; renderResult(JOB, true); window.scrollTo(0, y); var b2 = document.querySelector('[data-tick="' + tk + '"]'); if(b2) b2.focus(); }
 });
 $('resultSec').addEventListener('focusin', selectHint);
 $('resultSec').addEventListener('keydown', function(e){
@@ -1645,20 +1651,20 @@ function selectHint(e){
 }
 $('resultSec').addEventListener('click', function(e){
   var t = e.target.closest('button'); if(!t || !JOB) return;
-  if(t.dataset.act === 'again'){ $('resultSec').hidden = true; $('reviewSec').hidden = true; $('looked').checked = false; $('quotaMsg').textContent = ''; CUR = null; WAITING = ''; $('start').scrollIntoView({behavior:'smooth'}); return; }
+  if(t.dataset.act === 'again'){ clearTimeout(POLL); clearTimeout(noteT); $('resultSec').hidden = true; $('reviewSec').hidden = true; $('looked').checked = false; $('quotaMsg').textContent = ''; CUR = null; WAITING = ''; $('start').scrollIntoView({behavior:'smooth'}); return; }
   if(t.dataset.act === 'ownfile'){ trackOnce('sample-cta'); $('file').click(); return; }
-  if(t.dataset.act === 'ownpaste'){ trackOnce('sample-cta'); $('resultSec').hidden = true; $('reviewSec').hidden = true; $('looked').checked = false; $('quotaMsg').textContent = ''; CUR = null; WAITING = ''; $('pasteBox').hidden = false; $('start').scrollIntoView({behavior:'smooth', block:'start'}); $('pasteText').focus({preventScroll:true}); return; }
+  if(t.dataset.act === 'ownpaste'){ clearTimeout(POLL); clearTimeout(noteT); trackOnce('sample-cta'); $('resultSec').hidden = true; $('reviewSec').hidden = true; $('looked').checked = false; $('quotaMsg').textContent = ''; CUR = null; WAITING = ''; $('pasteBox').hidden = false; $('start').scrollIntoView({behavior:'smooth', block:'start'}); $('pasteText').focus({preventScroll:true}); return; }
   if(t.dataset.act === 'csv'){ exportCsv(JOB); return; }
-  if(t.dataset.act === 'lhsave'){ document.querySelectorAll('[data-lh]').forEach(function(i){ LH[i.dataset.lh] = i.value.trim().slice(0, 120); }); lsSet('dd.lh', LH); track('letterhead-saved'); saveJobs(); var y = window.scrollY; LH_SHOWN = false; renderResult(JOB, true); window.scrollTo(0, y); say('Letterhead saved in this browser.'); return; }
-  if(t.dataset.renarr){ delete JOB.narr[t.dataset.renarr]; touch(); saveJobs(); var y4 = window.scrollY; LH_SHOWN = false; renderResult(JOB, true); window.scrollTo(0, y4); return; }
-  if(t.dataset.rebuild){ delete JOB.edits[t.dataset.rebuild]; saveJobs(); var y2 = window.scrollY; LH_SHOWN = false; renderResult(JOB, true); window.scrollTo(0, y2); return; }
-  if(t.dataset.copyn){ var n = document.querySelector('[data-narr="' + t.dataset.copyn + '"]'); if(/_{4,}/.test(n.innerText)){ say('The narrative still has a blank (____). Type over it first.'); return; }
+  if(t.dataset.act === 'lhsave'){ document.querySelectorAll('[data-lh]').forEach(function(i){ LH[i.dataset.lh] = i.value.trim().slice(0, 120); }); lsSet('dd.lh', LH); track('letterhead-saved'); if(!JOB.sample) saveJobs(); var y = window.scrollY; LH_SHOWN = false; renderResult(JOB, true); window.scrollTo(0, y); say('Letterhead saved in this browser.'); return; }
+  if(t.dataset.renarr){ if(JOB.narr) delete JOB.narr[t.dataset.renarr]; touch(); if(!JOB.sample) saveJobs(); var y4 = window.scrollY; LH_SHOWN = false; renderResult(JOB, true); window.scrollTo(0, y4); return; }
+  if(t.dataset.rebuild){ delete JOB.edits[t.dataset.rebuild]; if(!JOB.sample) saveJobs(); var y2 = window.scrollY; LH_SHOWN = false; renderResult(JOB, true); window.scrollTo(0, y2); return; }
+  if(t.dataset.copyn){ var n = document.querySelector('[data-narr="' + t.dataset.copyn + '"]'); if(!n) return; if(/_{4,}/.test(n.innerText)){ say('The narrative still has a blank (____). Type over it first.'); return; }
     var kk0 = t.dataset.copyn, anyTick = Object.keys(JOB.ticks).some(function(x){ return x.indexOf(kk0 + '.') === 0 && JOB.ticks[x]; });
     if(!anyTick && !JOB.sample && !window.confirm('No finding is ticked for this tooth. Read the narrative: the dentist must agree with every clinical statement in it. Copy anyway?')) return; copyText(n.innerText).then(function(ok){ say(ok ? 'Narrative copied. Paste it into the claim\'s narrative box.' : 'Couldn\'t copy here; select the text instead.'); }); exported('narrative-copy'); return; }
   var id = t.dataset.print || t.dataset.doc || t.dataset.copyl; if(!id) return;
   keepLH();
   if(LH_DRAWN !== JSON.stringify(LH)){ lsSet('dd.lh', LH); var yq = window.scrollY; renderResult(JOB, true); window.scrollTo(0, yq); }   // letterhead typed after the letter was drawn (r7 S1)
-  var L = $('L_' + id);
+  var L = $('L_' + id); if(!L) return;
   var blanks = Array.prototype.filter.call(L.querySelectorAll('.ph'), isBlank).length + (L.innerText.match(/(^|[^_])_{4,6}(?!_)/g) || []).length;
   if(blanks && !window.confirm('This letter still has ' + blanks + ' blank' + (blanks > 1 ? 's' : '') + ' (highlighted in yellow). They will print as blank lines. Continue?')) return;
   var X = forExport(L);
@@ -1788,16 +1794,24 @@ function buy(e, url, kind){
 $('buyMonth').href = buyUrl(CHECKOUT_MONTH); $('buyYear').href = buyUrl(CHECKOUT_YEAR);
 $('buyMonth').addEventListener('click', function(e){ buy(e, buyUrl(CHECKOUT_MONTH), 'month'); });
 $('buyYear').addEventListener('click', function(e){ buy(e, buyUrl(CHECKOUT_YEAR), 'year'); });
-try{ var seenPro = false, proT = 0; new IntersectionObserver(function(es){ es.forEach(function(x){ clearTimeout(proT); if(x.isIntersecting && !seenPro && !isPro()) proT = setTimeout(function(){ seenPro = true; trackOnce('pro-view'); }, 2000); }); }, {threshold:0.5}).observe($('proSec')); }catch(e){}
+try{ if(!isPro()){ var seenPro = false, proT = 0, proObs = new IntersectionObserver(function(es){ es.forEach(function(x){ clearTimeout(proT); if(x.isIntersecting && !seenPro && !isPro()) proT = setTimeout(function(){ seenPro = true; trackOnce('pro-view'); proObs.disconnect(); }, 2000); }); }, {threshold:0.5}); proObs.observe($('proSec')); } }catch(e){}
 
-setInterval(function(){
-  JOBS.filter(function(j){ return !j.result && !j.failed && !j.sample && j.id !== WAITING && Date.now() - j.at < 3 * 864e5; }).slice(0, 5).forEach(function(j){
-    fetch(API + '/job?id=' + encodeURIComponent(j.id)).then(function(r){ return r.json(); }).then(function(x){
-      if(x.state === 'done'){ j.result = x.result; j.mt = Date.now(); if(!j.counted){ var sv = JOB; JOB = j; gotResultQuiet(j); JOB = sv; } saveJobs(); renderHist(); say('An earlier EOB (' + j.name + ') is ready: open it from the list below.'); }
-      else if(x.state === 'failed' || x.state === 'free_used' || (x.state === 'gone' && (j.gone = (j.gone || 0) + 1) >= 40)){ j.failed = x.state; saveJobs(); renderHist(); }
-    }).catch(function(){});
-  });
-}, 30000);
+var bgPoll = 0;
+function startBgPoll(){
+  if(bgPoll) return;
+  bgPoll = setInterval(function(){
+    if(document.hidden) return;
+    JOBS.filter(function(j){ return !j.result && !j.failed && !j.sample && j.id !== WAITING && Date.now() - j.at < 3 * 864e5; }).slice(0, 5).forEach(function(j){
+      fetch(API + '/job?id=' + encodeURIComponent(j.id)).then(function(r){ return r.json(); }).then(function(x){
+        if(x.state === 'done'){ j.result = x.result; j.mt = Date.now(); if(!j.counted){ var sv = JOB; JOB = j; gotResultQuiet(j); JOB = sv; } saveJobs(); renderHist(); say('An earlier EOB (' + j.name + ') is ready: open it from the list below.'); }
+        else if(x.state === 'failed' || x.state === 'free_used' || (x.state === 'gone' && (j.gone = (j.gone || 0) + 1) >= 40)){ j.failed = x.state; saveJobs(); renderHist(); }
+      }).catch(function(){});
+    });
+  }, 30000);
+}
+startBgPoll();
+window.addEventListener('pagehide', function(){ clearInterval(bgPoll); bgPoll = 0; clearTimeout(POLL); clearTimeout(noteT); });
+window.addEventListener('pageshow', function(e){ if(e.persisted) startBgPoll(); });
 function gotResultQuiet(job){ if(job.sample || job.counted) return; job.counted = 1; track('result'); if(job.result && job.result.is_eob !== false){ trackOnce('u-result'); if(PEND_S && !SELFTEST){ push('via-' + PEND_S + '-s'); lsSet('dd.pendS', null); PEND_S = ''; } trackSize(JOBS.filter(function(j){ return j.result && !j.sample && j.result.is_eob !== false; }).length); } }
 /* ---------- start ---------- */
 renderPro(); renderHist();
